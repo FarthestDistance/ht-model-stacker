@@ -27,6 +27,7 @@ const emit = defineEmits<{
   (e: "update:modelValue", value: boolean): void;
   /** 保存成功 */
   (e: "saved"): void;
+  (e: "saved-next"): void;
   /** 删除成功 */
   (e: "deleted"): void;
 }>();
@@ -84,9 +85,6 @@ const createEmptyForm = (): StackFormModel => ({
 const form = reactive<StackFormModel>(createEmptyForm());
 
 const rules: FormRules = {
-  manufacturer: [
-    { required: true, message: "请选择或输入厂家", trigger: "change" },
-  ],
   product: [{ required: true, message: "请选择或输入产品", trigger: "change" }],
 };
 
@@ -131,6 +129,8 @@ async function handleShopSearch(query: string) {
 
 /** 打开弹窗时：新增模式清空表单；编辑模式拉取既有堆积并回填 */
 const dialogError = ref("");
+const loadingRecord = ref(false);
+const saving = ref(false);
 
 watch(
   () => props.modelValue,
@@ -145,6 +145,7 @@ watch(
 );
 
 async function loadForEdit(id: number | string) {
+  loadingRecord.value = true;
   try {
     const stack = await getStack(Number(id));
     form.manufacturer = stack.manufacturerId ?? stack.manufacturerName ?? "";
@@ -193,71 +194,55 @@ async function loadForEdit(id: number | string) {
     }
   } catch (e) {
     dialogError.value = (e as Error).message || "加载堆积失败";
+  } finally {
+    loadingRecord.value = false;
   }
 }
 
 function buildPayload() {
-  if (isEdit.value) {
-    // 编辑模式只提交可修改字段（厂家 / 产品 / 货号不可修改）
-    return {
-      orderNo: form.orderNo,
-      purchasedAt: form.purchasedAt,
-      purchasePrice: form.purchasePrice,
-      currency: form.currency,
-      shippedAt: form.shippedAt,
-      receivedAt: form.receivedAt,
-      expressCompany: form.expressCompany,
-      trackingNo: form.trackingNo,
-      shop: form.shop,
-      channel: form.channel,
-      status: form.status,
-      likeness: form.likeness || undefined,
-      location: form.location,
-      notes: form.notes,
-    };
-  }
-  return {
-    manufacturer: form.manufacturer,
-    product: form.product,
-    modelNo: form.modelNo,
+  const purchase = {
     orderNo: form.orderNo,
     purchasedAt: form.purchasedAt,
-    purchasePrice: form.purchasePrice,
+    purchasePrice: form.purchasePrice ?? null,
     currency: form.currency,
-    shippedAt: form.shippedAt,
-    receivedAt: form.receivedAt,
+    shippedAt: form.shippedAt || "",
+    receivedAt: form.receivedAt || "",
     expressCompany: form.expressCompany,
     trackingNo: form.trackingNo,
-    shop: form.shop,
-    channel: form.channel,
+    shop: form.shop ?? "",
+    channel: form.channel ?? null,
     status: form.status,
-    likeness: form.likeness || undefined,
+    likeness: form.likeness || null,
     location: form.location,
     notes: form.notes,
   };
+  if (isEdit.value) return purchase;
+  return { ...purchase, manufacturer: form.manufacturer, product: form.product, modelNo: form.modelNo };
 }
 
-async function handleSave() {
-  const valid = await formRef.value?.validate().catch(() => false);
-  if (!valid) return;
-
-  await saveStack(buildPayload(), props.stackId);
-  ElMessage.success(isEdit.value ? "保存成功" : "新增成功");
-  emit("saved");
-  visible.value = false;
-}
-
-/** 保存成功后清空表单，准备录入下一条数据（仅新增模式） */
-async function handleSaveAndNext() {
-  if (isEdit.value) return;
-  const valid = await formRef.value?.validate().catch(() => false);
-  if (!valid) return;
-
-  await saveStack(buildPayload());
-  ElMessage.success("已保存，可录入下一条");
-  emit("saved");
-  formRef.value?.clearValidate();
-  Object.assign(form, createEmptyForm());
+async function handleSave(keepOpen = false) {
+  if (saving.value || loadingRecord.value || (keepOpen && isEdit.value)) return;
+  saving.value = true;
+  try {
+    const valid = await formRef.value?.validate().catch(() => false);
+    if (!valid) return;
+    dialogError.value = "";
+    await saveStack(buildPayload(), props.stackId);
+    if (keepOpen) {
+      Object.assign(form, createEmptyForm());
+      formRef.value?.clearValidate();
+      emit("saved-next");
+      ElMessage.success("已保存，可录入下一条");
+    } else {
+      visible.value = false;
+      emit("saved");
+      ElMessage.success(isEdit.value ? "保存成功" : "新增成功");
+    }
+  } catch (error) {
+    dialogError.value = error instanceof Error ? error.message : "保存失败";
+  } finally {
+    saving.value = false;
+  }
 }
 
 async function handleDelete() {
@@ -498,11 +483,12 @@ async function handleDelete() {
             v-if="!isEdit"
             type="primary"
             plain
-            @click="handleSaveAndNext"
+            :disabled="saving || loadingRecord"
+            @click="handleSave(true)"
           >
             保存并新增下一盒
           </el-button>
-          <el-button type="primary" @click="handleSave">
+          <el-button type="primary" :loading="saving" :disabled="loadingRecord" @click="handleSave()">
             {{ isEdit ? "保存" : "保存并关闭" }}
           </el-button>
           <el-button @click="visible = false">取消</el-button>

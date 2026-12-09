@@ -2,6 +2,8 @@
 
 面向 AI 会话 / 协作者的项目约定。调整字段前务必阅读本文件。
 
+业务范围与验收标准见 [产品需求](docs/requirements.md)，实现状态和开发顺序见 [开发计划](docs/roadmap.md)。
+
 ## 项目概览
 
 ModelStacker（堆积人）是面向「堆积人」的物品管理与统计工具：管理已购买的所有物品（不限于比例模型 / 工具辅料，可包含日用品、五金等），查询资料库，追踪价格走向与历史最低价，记录堆积与烂尾。堆积记录与共享资料库**不强绑定**，可通过「资料补充申请」事后补全资料库条目。
@@ -10,9 +12,9 @@ ModelStacker（堆积人）是面向「堆积人」的物品管理与统计工�
 
 **堆积（Stack）是用户私有记录，资料库（Database）是共享数据，两者不强绑定：**
 
-- **已关联**：资料库有对应产品时，堆积通过 `productId` 关联（可选 `manufacturerId` / `categoryId`），产品名、厂家名等展示数据取自资料库；
-- **未关联**：资料库无对应产品时，堆积直接保存自由文本 `itemName` / `manufacturerName` 即可，不要求先通过资料库审核；
-- **一键补库**：堆积可发起「资料补充申请」（`DataSupplementRequest`，含来源 `stackId`、申请 `type`、`name` / `manufacturerName` 等）；管理员审核建库后回填 `linkedProductId` / `linkedManufacturerId`，并**自动绑定到申请来源的堆积**；
+- **已关联**：堆积可通过 `productId`、`manufacturerId`、`shopId` 关联共享资料，通过 `categoryId` 关联产品分类。各关联字段均可选。
+- **未关联**：可直接保存自由文本 `itemName`、`manufacturerName` 和 `shopName`，无需先通过资料库审核。
+- **一键补库**：`DataSupplementRequest` 记录来源 `stackId`、申请类型和名称等信息。目标流程为管理员确认正式条目后回填 `linkedProductId` 或 `linkedManufacturerId`，并在同一事务中绑定来源堆积。当前已有类型与数据表，业务流程见开发计划。
 - **入库方式（三种）**：资料库数据通过①后台直接维护（admin 增删改查），②用户提交经审核入库（「我的提交」Submission 提交完整条目，管理员审核后并入资料库并回填 `linked*Id`），③用户申请补充条目（新增表单中关联项在资料库不存在时，通过表单按钮提交「资料补充申请」，由管理员补充建库）入库；
 - **产品分类**：原「题材」改称「产品分类」，英文 / code 继续使用 `theme`（`Theme`、`themeId` 等不变），树形结构同时用于分类产品与堆积物品（含日用品、五金等）。
 
@@ -28,7 +30,7 @@ ModelStacker（堆积人）是面向「堆积人」的物品管理与统计工�
 | 堆积人前端 `apps/web` | Vue 3 + Vite + Vue Router + Pinia + Element Plus | H5 端，兼容手机访问；支持亮/暗主题切换 |
 | 管理后台 `apps/admin` | Vue 3 + Vite + Vue Router + Element Plus | 后台管理，侧边栏布局 |
 | 服务端 `apps/server` | NestJS + Prisma ORM + SQLite | RESTful API，JWT 鉴权 |
-| 公共数据 `packages/data` | TypeScript（纯类型） | 枚举与数据结构，前后端共享的唯一来源 |
+| 公共数据 `packages/data` | TypeScript | 共享类型、枚举、显示表和辅助函数 |
 | 公共组件 `packages/components` | Vue 3 + Vite library mode | 表单字段组、详情展示、通用 UI 小件，admin/web 共用 |
 | 包管理 | pnpm workspaces | Monorepo 依赖管理 |
 
@@ -70,21 +72,20 @@ ModelStacker/
 | `packages/data` | 枚举、显示表与 TypeScript 类型定义，前后端强制一致 | `src/enums/`、`src/labels.ts`、`src/types/` |
 | `packages/components` | 共享 Vue 组件：表单字段组、详情展示、选项派生与 UI 配置 | `src/options/`、`src/manufacturer/`、`src/product/`、`src/common/` |
 
-## 数据库工作流(重要)
+## 数据库工作流
 
 项目**已删除 Prisma migrations 目录**,不使用迁移文件:
 
 - **唯一事实来源是 `apps/server/prisma/schema.prisma`**,调整表结构只改这个文件;
-- 改完后执行 `pnpm db:push` 直接同步到本地 SQLite(`dev.db`,已被 gitignore);
-- **禁止**执行 `prisma migrate dev/deploy`,**禁止**提交任何 `migrations/*.sql`;
-- 待结构定稿进入正式开发时,再一次性生成基线迁移(`prisma migrate dev --name init`)。
+- 改完后执行 `pnpm --filter @model-stacker/server prisma:push`，同步本地 SQLite 并生成 Prisma Client。
+- **禁止**执行 `prisma migrate dev/deploy` 或提交 `migrations/*.sql`。根目录仍有迁移脚本占位，当前开发使用服务端的 `prisma:push`。
+- 数据结构定稿后再安排基线迁移，并同步更新本文约定。
 
 ## 共享类型包
 
 - 枚举与数据结构的单一来源是 `packages/data/src/`;
 - 中文展示文案见 `packages/data/src/labels.ts` 的「显示表」（见下方枚举显示表约定）;
-- web/admin 引用的是其**构建产物 `dist/`**,修改类型 / 显示表后需执行
-  `pnpm --filter @model-stacker/data build`,否则下游 typecheck 用的是旧定义。
+- web/admin 的 Vite 别名指向源码。服务端包解析和前端类型检查依赖 `dist/`。修改类型或显示表后执行 `pnpm --filter @model-stacker/data build`。
 
 ## 共享组件包 (`@model-stacker/components`)
 
@@ -135,7 +136,7 @@ Vite config 已添加源码 alias,dev 模式直连 `src/`,无需额外配置。
 - 选项数组、取值标签统一由 `enumToOptions` 派生,页面 / 组件中**禁止手写新的 `*Options` / `*Labels` 映射**（现有页面 options 文件均为从 `@model-stacker/components` 再导出的 barrel）:
 
   ```ts
-  import { enumToOptions, stackStatusLabels } from '@model-stacker/data';
+  import { enumToOptions, StackStatusEnum, stackStatusLabels } from '@model-stacker/data';
   export const stackStatusOptions = enumToOptions(stackStatusLabels, {
     formatLabel: (value, label) =>
       value === StackStatusEnum.UNSTARTED ? '未开封（堆积中）' : label,
@@ -150,9 +151,8 @@ Vite config 已添加源码 alias,dev 模式直连 `src/`,无需额外配置。
 
 ## 鉴权约定
 
-- 前端 localStorage 只存 JWT token;用户资料与权限仅存 Pinia 内存,启动时经 `/auth/me` 获取;
-- 服务端用 `@UseGuards(JwtAuthGuard, RolesGuard)` + `@Roles('权限码')` 做真实校验,
-  权限每次请求从数据库实时读取,前端展示控制仅是体验优化。
+- 鉴权凭证可保存在 localStorage，用户资料与权限仅存 Pinia 内存。Web 与后台启动时通过 `/auth/me` 恢复会话。
+- 服务端私有接口由 `JwtAuthGuard` 校验身份，并按用户 ID 约束数据访问。需要特定权限的接口使用 `RolesGuard` 和 `@Roles(...)`，按请求从数据库读取权限。
 
 ## 数据来源约定
 

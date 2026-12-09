@@ -67,6 +67,9 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
       throw error;
     }
 
+    if (res.status === 401 && path === '/auth/login') {
+      throw new Error('账号或密码错误');
+    }
     if (res.status === 401) {
       // 登录超时或未登录：清除本地凭证并跳转登录页（记录来源页面以便重新登录后返回）
       clearToken();
@@ -74,7 +77,8 @@ export async function request<T>(path: string, options: RequestInit = {}): Promi
       throw new Error('未登录或登录已过期');
     }
     if (!res.ok) {
-      throw new Error(`HTTP ${res.status}`);
+      const error = await res.json().catch(() => null);
+      throw new Error(typeof error?.message === 'string' ? error.message : `HTTP ${res.status}`);
     }
     const body = (await res.json()) as ApiResponse<T>;
     return body.data;

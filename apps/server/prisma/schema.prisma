@@ -1,7 +1,7 @@
 // ModelStacker 数据模型
 // 枚举值（status/kind/type/currency 等）以字符串存储，code 定义见 @model-stacker/data
 //
-// ⚠️ 本项目不使用 migrations：调整表结构直接改本文件，然后执行 `pnpm db:push` 同步。
+// ⚠️ 本项目不使用 migrations：调整表结构后执行 `pnpm --filter @model-stacker/server prisma:push` 同步。
 // 禁止提交任何 prisma/migrations/ 目录（详见根目录 AGENTS.md）。
 
 generator client {
@@ -24,11 +24,21 @@ model User {
   permissions String   @default("[]")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+  credential  UserCredential?
   stacks      Stack[]
   wips        Wip[]
   supplementRequests DataSupplementRequest[]
 
   @@map("user")
+}
+
+model UserCredential {
+  userId       Int    @id
+  user         User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account      String @unique
+  passwordHash String
+
+  @@map("user_credential")
 }
 
 model Manufacturer {

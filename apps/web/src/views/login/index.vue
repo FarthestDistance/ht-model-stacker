@@ -21,8 +21,9 @@ function handleShowAgreement() {}
 
 /** 仅允许站内路径，防止开放重定向 */
 function sanitizeRedirect(target: string | null | undefined): string {
-  if (target && target.startsWith('/') && !target.startsWith('//')) {
-    return target;
+  if (target && /^\/(?![\/\\])/.test(target)) {
+    const route = router.resolve(target);
+    if (route.name && route.name !== 'login') return route.fullPath;
   }
   return '/';
 }
@@ -30,7 +31,8 @@ function sanitizeRedirect(target: string | null | undefined): string {
 function resolveRedirectTarget(): string {
   const rawQuery = route.query.redirect;
   const fromQuery = Array.isArray(rawQuery) ? rawQuery[0] : rawQuery;
-  return sanitizeRedirect(fromQuery ?? takeRedirectPath());
+  const previous = takeRedirectPath();
+  return sanitizeRedirect(fromQuery ?? previous);
 }
 
 async function handleLogin() {

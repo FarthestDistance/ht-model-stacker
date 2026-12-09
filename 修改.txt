@@ -1,3 +1,5 @@
+历史记录：保留历次调整与讨论。当前开发约定见 AGENTS.md，需求与计划见 docs/requirements.md 和 docs/roadmap.md。
+
 2026年8月4日
 
 packages/data/src/types/wip.ts:
