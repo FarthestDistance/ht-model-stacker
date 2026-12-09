@@ -1,11 +1,29 @@
+<p align="center">
+  <img src="docs/assets/modelstacker-mark.svg" width="152" height="152" alt="ModelStacker 标识，三盒叠放的物品">
+</p>
+
 <h1 align="center">ModelStacker · 堆积人</h1>
 
-<p align="center">记录买过的物品，管理模型制作进度，查阅共享资料。</p>
+<p align="center">
+  <a href="#运行应用"><img alt="平台 · 桌面与移动浏览器" src="https://img.shields.io/badge/Platform-Desktop%20%7C%20Mobile%20Web-347E74?style=flat"></a>
+  <a href="#项目结构"><img alt="前端 · Vue 3" src="https://img.shields.io/badge/Frontend-Vue%203-42B883?style=flat&amp;logo=vuedotjs&amp;logoColor=white"></a>
+  <a href="#项目结构"><img alt="数据库 · SQLite" src="https://img.shields.io/badge/Database-SQLite-357799?style=flat&amp;logo=sqlite&amp;logoColor=white"></a>
+</p>
+
+<p align="center">
+  <a href="docs/roadmap.md"><img alt="项目状态 · 开发中" src="https://img.shields.io/badge/Status-In%20development-A56428?style=flat"></a>
+  <a href="#从源码启动"><img alt="安装方式 · 从源码运行" src="https://img.shields.io/badge/Install-From%20source-526A78?style=flat"></a>
+</p>
+
+<p align="center">
+  ModelStacker 是一个管理已购入物品的 Web 应用，适合记录比例模型、工具辅料、日用品和五金。<br>
+  每条堆积仅对本人可见。可以关联共享资料库里的产品、厂家和店铺，也可以直接填写名称。
+</p>
 
 <p align="center">
   <a href="#功能概览">功能概览</a> ·
-  <a href="#快速开始">快速开始</a> ·
-  <a href="#项目结构">项目结构</a> ·
+  <a href="#运行应用">运行应用</a> ·
+  <a href="#从源码启动">从源码启动</a> ·
   <a href="docs/roadmap.md">开发计划</a>
 </p>
 
@@ -13,25 +31,40 @@
 
 ## 功能概览
 
-从比例模型、工具辅料到日用品和五金，每一笔购入都可以记为一条私人「堆积」。资料库里已有条目时可以关联产品、厂家或店铺，缺少资料时也可以直接填写名称并保存。
+- **我的堆积** · 新增、编辑、删除和连续录入，按品类、状态、渠道及购买日期筛选。
+- **资料提交** · 提交厂家或产品资料，查看审核结果。
+- **管理后台** · 管理员可审核提交，并将通过的资料归入资料库。
 
-| 功能 | 当前进度 |
-| --- | --- |
-| **我的堆积** | 支持新增、编辑、删除和连续录入，可按品类、状态、渠道及购买日期筛选。 |
-| **资料提交与审核** | 用户可提交厂家或产品资料并查询进度，管理员可审核并归入资料库。 |
-| **共享资料库** | 产品与厂家列表已有原型，正式列表查询、详情和补库流程按计划推进。 |
-| **价格与制作记录** | 历史价格、花销统计、烂尾记录和 Excel 导入列在开发计划中。 |
+> [!NOTE]
+> 产品与厂家列表目前为原型。资料库详情、补库流程、价格历史、花销统计、制作记录和 Excel 导入见[开发计划](docs/roadmap.md)。
 
-功能范围和验收口径见[产品需求](docs/requirements.md)，各模块的实现状态见[开发计划](docs/roadmap.md)。
+## 运行应用
 
-## 快速开始
+完成[源码初始化](#从源码启动)后，在三个终端中分别启动服务端、用户端和管理后台。
 
-使用 **Node.js 24 LTS** 和 [package.json](package.json) 指定的 pnpm 版本。以下命令在仓库根目录的 PowerShell 中执行。
+| 应用 | 命令 | 默认入口 |
+| --- | --- | --- |
+| 服务端 | `pnpm dev:server` | [健康检查](http://localhost:3000/api/health) |
+| 堆积人前端 | `pnpm dev:web` | [localhost:5173](http://localhost:5173) |
+| 管理后台 | `pnpm dev:admin` | [localhost:5174](http://localhost:5174) |
 
-### 1. 安装依赖并配置环境
+两个前端通过 Vite 将 `/api` 转发到本地 3000 端口。调整服务端口时，同步修改两个前端的 Vite 代理配置。
+
+## 从源码启动
+
+使用 **Node.js 24 LTS** 和 [package.json](package.json) 指定的 pnpm 版本。以下示例使用 PowerShell。
+
+### 1. 获取源码并安装依赖
 
 ```powershell
+git clone --branch destination_dev https://github.com/FarthestDistance/ht-model-stacker.git
+cd ht-model-stacker
 pnpm install --frozen-lockfile
+```
+
+### 2. 配置环境并初始化数据库
+
+```powershell
 if (-not (Test-Path apps/server/.env)) {
   Copy-Item apps/server/.env.example apps/server/.env
 }
@@ -40,7 +73,7 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 
 把最后一条命令生成的随机密钥填入 `apps/server/.env` 的 `JWT_SECRET`。
 
-### 2. 构建共享包并初始化数据库
+随后构建共享包、同步 SQLite 并构建服务端。
 
 ```powershell
 pnpm --filter @model-stacker/data build
@@ -71,17 +104,7 @@ pnpm --filter @model-stacker/server user:create stacker --user-id=42
 
 </details>
 
-### 4. 启动应用
-
-在三个终端中分别运行以下命令。
-
-| 应用 | 命令 | 默认入口 |
-| --- | --- | --- |
-| 堆积人前端 | `pnpm dev:web` | [localhost:5173](http://localhost:5173) |
-| 管理后台 | `pnpm dev:admin` | [localhost:5174](http://localhost:5174) |
-| 服务端 | `pnpm dev:server` | [健康检查](http://localhost:3000/api/health) |
-
-两个前端通过 Vite 将 `/api` 转发到本地 3000 端口。调整服务端口时，同步修改两个前端的 Vite 代理配置。
+账号创建完成后，按[运行应用](#运行应用)中的命令启动各服务。
 
 ## 项目结构
 

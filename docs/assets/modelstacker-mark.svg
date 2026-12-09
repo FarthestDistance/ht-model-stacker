@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img" aria-labelledby="title">
+  <title id="title">ModelStacker 堆积人标识</title>
+  <rect x="5" y="5" width="182" height="182" rx="41" fill="#142A36"/>
+  <g stroke="#142A36" stroke-width="4" stroke-linejoin="round">
+    <path d="m44 117 52-24 52 24-52 24z" fill="#93D5C2"/>
+    <path d="m44 117 52 24v26l-52-24z" fill="#52A895"/>
+    <path d="m96 141 52-24v26l-52 24z" fill="#347E74"/>
+    <path d="m37 84 52-24 52 24-52 24z" fill="#F7D992"/>
+    <path d="m37 84 52 24v26l-52-24z" fill="#DDAA57"/>
+    <path d="m89 108 52-24v26l-52 24z" fill="#BE8044"/>
+    <path d="m51 53 52-24 52 24-52 24z" fill="#F2F2E4"/>
+    <path d="m51 53 52 24v26L51 79z" fill="#D9E1D3"/>
+    <path d="m103 77 52-24v26l-52 24z" fill="#ACC1B7"/>
+    <path d="m79 41 52 24v13l-11 5V70L68 46z" fill="#549E8A" stroke="none"/>
+  </g>
+</svg>
