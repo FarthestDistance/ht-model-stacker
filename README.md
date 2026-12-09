@@ -6,11 +6,19 @@
 
 <p align="center">
   <a href="#运行应用"><img alt="平台 · 桌面与移动浏览器" src="https://img.shields.io/badge/Platform-Desktop%20%7C%20Mobile%20Web-347E74?style=flat"></a>
+  <a href="#项目结构"><img alt="语言 · TypeScript" src="https://img.shields.io/badge/Language-TypeScript-3178C6?style=flat&amp;logo=typescript&amp;logoColor=white"></a>
+  <a href="pnpm-workspace.yaml"><img alt="架构 · pnpm Monorepo" src="https://img.shields.io/badge/Architecture-pnpm%20Monorepo-CB8C10?style=flat&amp;logo=pnpm&amp;logoColor=white"></a>
+</p>
+
+<p align="center">
   <a href="#项目结构"><img alt="前端 · Vue 3" src="https://img.shields.io/badge/Frontend-Vue%203-42B883?style=flat&amp;logo=vuedotjs&amp;logoColor=white"></a>
+  <a href="#项目结构"><img alt="后端 · NestJS" src="https://img.shields.io/badge/Backend-NestJS-E0234E?style=flat&amp;logo=nestjs&amp;logoColor=white"></a>
   <a href="#项目结构"><img alt="数据库 · SQLite" src="https://img.shields.io/badge/Database-SQLite-357799?style=flat&amp;logo=sqlite&amp;logoColor=white"></a>
 </p>
 
 <p align="center">
+  <a href="https://github.com/FarthestDistance/ht-model-stacker/stargazers"><img alt="GitHub Stars · 查看项目星标" src="https://img.shields.io/badge/GitHub-Stars-24292F?style=flat&amp;logo=github"></a>
+  <a href="package.json"><img alt="项目版本 · 0.1.0" src="https://img.shields.io/badge/Version-0.1.0-D97735?style=flat"></a>
   <a href="docs/roadmap.md"><img alt="项目状态 · 开发中" src="https://img.shields.io/badge/Status-In%20development-A56428?style=flat"></a>
   <a href="#从源码启动"><img alt="安装方式 · 从源码运行" src="https://img.shields.io/badge/Install-From%20source-526A78?style=flat"></a>
 </p>
