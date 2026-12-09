@@ -2,7 +2,7 @@
 import { computed, reactive, ref } from 'vue';
 import { ElMessage } from 'element-plus';
 import type { FormInstance, FormRules } from 'element-plus';
-import { SourceTypeEnum } from '@model-stacker/data';
+import { buildDataSource, SourceTypeEnum } from '@model-stacker/data';
 import { submitManufacturer } from '@/api/submission';
 
 const props = defineProps<{ modelValue: boolean }>();
@@ -48,11 +48,6 @@ const rules: FormRules = {
 
 const allCountries = ['日本', '中国', '美国', '德国', '英国', '韩国', '西班牙', '其他'];
 
-function buildDataSource(formValue: Form): string | undefined {
-  if (!formValue.dataSourceType) return undefined;
-  return formValue.dataSourceNote ? `${formValue.dataSourceType}|${formValue.dataSourceNote}` : formValue.dataSourceType;
-}
-
 async function handleSubmit() {
   const valid = await formRef.value?.validate().catch(() => false);
   if (!valid) return;
@@ -63,7 +58,9 @@ async function handleSubmit() {
     website: form.website || undefined,
     description: form.description || undefined,
     logoUrl: form.logoUrl || undefined,
-    dataSource: buildDataSource(form),
+    dataSource: form.dataSourceType
+      ? buildDataSource(form.dataSourceType, form.dataSourceNote)
+      : undefined,
     note: form.note || undefined,
   });
   ElMessage.success('提交成功，等待管理员审核');

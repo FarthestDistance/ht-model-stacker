@@ -6,22 +6,24 @@
 
 ## 项目概览
 
-ModelStacker（堆积人）是面向「堆积人」的物品管理与统计工具：管理已购买的所有物品（不限于比例模型 / 工具辅料，可包含日用品、五金等），查询资料库，追踪价格走向与历史最低价，记录堆积与烂尾。堆积记录与共享资料库**不强绑定**，可通过「资料补充申请」事后补全资料库条目。
+ModelStacker（堆积人）是面向「堆积人」的物品管理与统计工具：管理已购买的所有物品（不限于比例模型 / 工具辅料，可包含日用品、五金、家具、电子产品等），查询资料库，追踪价格走向与历史最低价，记录堆积与烂尾。堆积记录与共享资料库**不强绑定**，可通过「资料补充申请」事后补全资料库条目。
 
 ## 堆积与资料库解耦（数据关系）
 
 **堆积（Stack）是用户私有记录，资料库（Database）是共享数据，两者不强绑定：**
 
-- **已关联**：堆积可通过 `productId`、`manufacturerId`、`shopId` 关联共享资料，通过 `categoryId` 关联产品分类。各关联字段均可选。
-- **未关联**：可直接保存自由文本 `itemName`、`manufacturerName` 和 `shopName`，无需先通过资料库审核。
+- **已关联**：堆积可通过 `productId`、`manufacturerId`、`shopId` 关联共享资料，通过 `categoryId` 关联产品分类。各关联字段均可选。产品展示名由后端派生为 `itemDisplayName`；自由文本原值保存在 `itemName`；
+- **未关联**：可直接保存自由文本 `itemName`、`manufacturerName` 和 `shopName`，无需先通过资料库审核；此时 `itemDisplayName` 可回填为与 `itemName` 相同；
 - **一键补库**：`DataSupplementRequest` 记录来源 `stackId`、申请类型和名称等信息。目标流程为管理员确认正式条目后回填 `linkedProductId` 或 `linkedManufacturerId`，并在同一事务中绑定来源堆积。当前已有类型与数据表，业务流程见开发计划。
 - **入库方式（三种）**：资料库数据通过①后台直接维护（admin 增删改查），②用户提交经审核入库（「我的提交」Submission 提交完整条目，管理员审核后并入资料库并回填 `linked*Id`），③用户申请补充条目（新增表单中关联项在资料库不存在时，通过表单按钮提交「资料补充申请」，由管理员补充建库）入库；
-- **产品分类**：原「题材」改称「产品分类」，英文 / code 继续使用 `theme`（`Theme`、`themeId` 等不变），树形结构同时用于分类产品与堆积物品（含日用品、五金等）。
+- **产品分类**：中文统一称「产品分类」，不再使用「题材」；英文 / code 继续使用 `theme`（`Theme`、`themeId`、`Product.themeId`、`ProductSubmission.themeId` 等不变），树形结构同时用于分类产品与堆积物品（含日用品、五金、家具、电子产品等）。
 
 **术语对照：** 堆积 Stack / 资料库 Database / 资料补充申请 DataSupplementRequest / 资料提交 Submission / 产品分类 Theme（原题材） / 店铺 Shop / 文章 Article / 烂尾 Wip（定义不变）。
 
 **店铺（Shop）**：资料库概念之一，包含图标 `iconUrl`、名称 `name`、外号 `nickname`、位置 `location`、平台 `platform`（`ShopPlatformEnum`：淘宝 / 京东 / 闲鱼 / 亚马逊 / 线下 / 其他）与必填的 `dataUpdatedAt`；ts / schema 已就绪。
 **数据更新时间（dataUpdatedAt）**：店铺必填，产品 / 厂家 / 文章可选，用于展示数据是否过期。
+
+**产品种类与产品子类的职责**：`ProductKindEnum` 是产品的粗粒度「种类」轴（比例模型 / 工具辅料 / 日用品 / 五金 / 家具 / 电子产品），与 `themeId` 的产品分类树正交；`themeId` 指向产品分类树，承担分类轴；`Product.modelTypes` / `ProductSubmission.modelTypes` 仅作为既有模型细分标签（如坦克、飞机），`toolType` 仅用于工具辅料，其他种类不填子类字段。新代码中分类信息优先迁移到 `themeId`。时间、品牌等维度继续使用 `tags`，不要混入产品分类树。
 
 ## 技术框架
 
@@ -92,7 +94,7 @@ ModelStacker/
 admin 与 web 共用的 Vue 组件统一放在 `packages/components/src/`:
 
 | 目录 | 内容 | 说明 |
-|------|------|------|
+| ------ | ------ | ------ |
 | `options/` | `SelectOption<T>` / `TagType` 类型 + 由显示表派生的 `*Options`、仅存的 `*TagTypes` 颜色 / 币种符号等 UI 配置 | 消除 admin、web 中重复的 options.ts |
 | `common/` | `StatusTag`、`DataSourceBadge` | 通用展示小件 |
 | `manufacturer/` | `ManufacturerFields`（表单字段组）、`ManufacturerDetail`（详情展示） | 不含 el-form 容器,父级用 el-form 包裹即可 |
@@ -163,13 +165,42 @@ Vite config 已添加源码 alias,dev 模式直连 `src/`,无需额外配置。
 - **禁止**使用符号 `|` 作为 URL 内容的一部分。
 
 示例:
+
 - 原创: `ORIGINAL`
 - 官网: `OFFICIAL|https://example.com/product`
 - 外链(多图): `EXTERNAL|https://img1.com/a.jpg,https://img2.com/b.jpg`
 
 辅助函数位于 `packages/data/src/types/common.ts`:
+
 - `parseDataSource(value)` → `{ type, note }`
-- `buildDataSource(type, note?)` → `string`
+- `buildDataSource(type, note?)` → `DataSource`
+- `DataSource` 使用模板字面量类型约束为 `ORIGINAL` 或 `` `${SourceTypeEnum.OFFICIAL | SourceTypeEnum.EXTERNAL}|${string}` ``；`parseDataSource` 会校验来源类型，拒绝非法枚举值。
+
+## 日期与时间约定（重要）
+
+字符串字段必须严格区分「日期」与「时间」，格式均为 Day.js 格式，前后端类型、注释与 API 序列化保持一致：
+
+- **日期**：`DateString`，仅包含年月日，格式 `YYYY-MM-DD`；
+- **时间**：`DateTimeString`，包含年月日时分秒，格式 `YYYY-MM-DD HH:mm:ss`。
+
+字段归类：
+
+| 类型 | 字段 |
+| ---- | ---- |
+| 时间 | `ReviewFields.reviewDate`、`TimestampFields.createdAt` / `updatedAt`、`Article.dataUpdatedAt`、`Manufacturer.dataUpdatedAt`、`PriceRecord.recordedAt`、`Product.dataUpdatedAt`、`Stack.purchasedAt` / `shippedAt` / `receivedAt` |
+| 日期 | `PriceTrendPoint.recordedAt`、`Product.releaseDate`、`Shop.dataUpdatedAt`、`ProductSubmission.releaseDate`、`Wip.startedAt` / `finishedAt` |
+
+禁止把时间字段截成日期，也禁止把日期字段补成时间；需要展示时用 Day.js 按上表格式解析。
+
+## 分页约定
+
+- 查询参数统一继承 `PageQuery`（`page` / `pageSize`），分页响应统一使用 `Pagination<T>`（`items` / `total` / `page` / `pageSize`）；
+- `ListXxxDto` 等服务端入参也应复用公共分页类型，避免 `{ items, total }` 与 `Pagination<T>` 两种口径混用；
+- 类型先于实现时，需在注释中标注「预留」。
+
+## 价格统计与币种换算设想（待实现）
+
+统计页面预期提供币种下拉框（默认人民币 `CNY`）：根据用户输入的汇率，或服务端定期更新的汇率，把价格换算到所选币种后再做统计。当前阶段**暂不实现**换算与统计逻辑，仅按此方向预留类型：统计结果需带 `currency`，多币种原始价格不可直接比较。
 
 ## 编码规范
 

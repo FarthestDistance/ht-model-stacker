@@ -149,7 +149,7 @@ async function loadForEdit(id: number | string) {
   try {
     const stack = await getStack(Number(id));
     form.manufacturer = stack.manufacturerId ?? stack.manufacturerName ?? "";
-    form.product = stack.productId ?? stack.itemName ?? "";
+    form.product = stack.productId ?? stack.itemDisplayName ?? "";
     form.modelNo = stack.modelNo ?? "";
     form.orderNo = stack.orderNo ?? "";
     form.purchasedAt = stack.purchasedAt ?? "";
@@ -179,7 +179,7 @@ async function loadForEdit(id: number | string) {
       productOptions.value = [
         {
           id: stack.productId,
-          name: stack.itemName ?? "",
+          name: stack.itemDisplayName ?? "",
         },
       ];
     }

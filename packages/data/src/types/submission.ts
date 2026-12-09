@@ -1,6 +1,6 @@
 ﻿import type { ReviewStatusEnum } from '../enums/common';
 import type { MaterialEnum, ModelScaleEnum, ModelTypeEnum, ProductKindEnum, ToolTypeEnum } from '../enums/product';
-import type { DataSource, DateTimeString, Id, ReviewFields, TimestampFields } from './common';
+import type { DataSource, DateString, Id, Image, PageQuery, ReviewFields, TimestampFields } from './common';
 
 /**
  * 厂家提交（用户提交 / 管理员审核）。
@@ -35,14 +35,12 @@ export interface ManufacturerSubmission extends TimestampFields, ReviewFields {
 }
 
 /** 厂家提交查询参数 */
-export interface ManufacturerSubmissionQuery {
+export interface ManufacturerSubmissionQuery extends PageQuery {
   /** 提交人 */
   userId?: Id;
   reviewStatus?: ReviewStatusEnum;
   /** 按名称 / 简介模糊搜索 */
   keyword?: string;
-  page?: number;
-  pageSize?: number;
 }
 
 /** 厂家提交入参（用户填写内容） */
@@ -67,7 +65,7 @@ export interface ProductSubmission extends TimestampFields, ReviewFields {
   manufacturerId?: Id;
   /** 厂家名（未关联已有厂家时填写，作为厂家匹配 / 新建依据） */
   manufacturerName?: string;
-  /** 所属题材节点 ID（可选） */
+  /** 所属产品分类节点 ID（可选） */
   themeId?: Id;
   /** 产品名称 */
   name: string;
@@ -77,9 +75,15 @@ export interface ProductSubmission extends TimestampFields, ReviewFields {
   modelNo?: string;
   /** 种类：模型 / 工具辅料 */
   kind: ProductKindEnum;
-  /** 模型子类（可多选） */
+  /**
+   * 模型子类标签（历史字段，分类信息已迁移到产品分类树 `themeId`）。
+   * @deprecated 新数据不要再写入，分类请使用 `themeId`。
+   */
   modelTypes: ModelTypeEnum[];
-  /** 工具辅料子类 */
+  /**
+   * 工具辅料子类（历史字段，分类信息已迁移到产品分类树 `themeId`）。
+   * @deprecated 新数据不要再写入，分类请使用 `themeId`。
+   */
   toolType?: ToolTypeEnum;
   /** 主体材质 */
   material?: MaterialEnum;
@@ -89,15 +93,15 @@ export interface ProductSubmission extends TimestampFields, ReviewFields {
   scale?: ModelScaleEnum | string;
   /** 发售年份 */
   year?: number;
-  /** 发售日期 */
-  releaseDate?: DateTimeString;
+  /** 发售日期，格式 `YYYY-MM-DD` */
+  releaseDate?: DateString;
   /** 简介 */
   description?: string;
-  /** 说明书图片地址列表 */
-  manuals: string[];
-  /** 照片地址列表 */
-  photos: string[];
-  /** 题材标签 */
+  /** 说明书图片（与正式产品统一为 Image[]） */
+  manuals: Image[];
+  /** 照片（与正式产品统一为 Image[]） */
+  photos: Image[];
+  /** 产品分类树之外的标签（品牌、年代、竞品等） */
   tags: string[];
   dataSource?: DataSource;
   manualsSource?: DataSource;
@@ -111,7 +115,7 @@ export interface ProductSubmission extends TimestampFields, ReviewFields {
 }
 
 /** 产品提交查询参数 */
-export interface ProductSubmissionQuery {
+export interface ProductSubmissionQuery extends PageQuery {
   /** 提交人 */
   userId?: Id;
   kind?: ProductKindEnum;
@@ -119,25 +123,33 @@ export interface ProductSubmissionQuery {
   reviewStatus?: ReviewStatusEnum;
   /** 按名称 / 备注模糊搜索 */
   keyword?: string;
-  page?: number;
-  pageSize?: number;
 }
 
-/** 产品提交入参（用户填写内容） */
-export type ProductSubmissionInput = Omit<
-  ProductSubmission,
-  | 'id'
-  | 'userId'
-  | 'reviewStatus'
-  | 'reviewDate'
-  | 'reviewerId'
-  | 'reviewNote'
-  | 'linkedProductId'
-  | 'linkedManufacturerId'
-  | 'createdAt'
-  | 'updatedAt'
-  | 'accessoryMaterials'
-  | 'manuals'
-  | 'photos'
-  | 'tags'
->;
+/** 产品提交入参（仅用户可填写内容，显式定义避免误带审核 / 回填字段） */
+export interface ProductSubmissionInput {
+  manufacturerId?: Id;
+  manufacturerName?: string;
+  themeId?: Id;
+  name: string;
+  officialName?: string;
+  modelNo?: string;
+  kind: ProductKindEnum;
+  /** @deprecated 分类请使用 `themeId` */
+  modelTypes?: ModelTypeEnum[];
+  /** @deprecated 分类请使用 `themeId` */
+  toolType?: ToolTypeEnum;
+  material?: MaterialEnum;
+  accessoryMaterials?: MaterialEnum[];
+  scale?: ModelScaleEnum | string;
+  year?: number;
+  /** 发售日期，格式 `YYYY-MM-DD` */
+  releaseDate?: DateString;
+  description?: string;
+  manuals?: Image[];
+  photos?: Image[];
+  tags?: string[];
+  dataSource?: DataSource;
+  manualsSource?: DataSource;
+  photosSource?: DataSource;
+  note?: string;
+}

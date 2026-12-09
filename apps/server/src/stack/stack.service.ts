@@ -1,7 +1,8 @@
 import { Injectable, BadRequestException, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import type { Stack } from '@model-stacker/data';
+import type { Pagination, Stack } from '@model-stacker/data';
 import { PrismaService } from '../prisma/prisma.service';
+import { formatDateTime } from '../common/date';
 
 // ---------------------------------------------------------------------------
 // 数据库行 → 类型层对象
@@ -14,16 +15,17 @@ function mapStack(row: any): Stack {
     productId: row.productId ?? undefined,
     manufacturerId: row.manufacturerId ?? undefined,
     categoryId: row.categoryId ?? undefined,
-    itemName: row.itemName ?? row.product?.name ?? undefined,
+    itemName: row.itemName ?? undefined,
+    itemDisplayName: row.itemDisplayName ?? row.product?.name ?? row.itemName ?? '',
     manufacturerName: row.manufacturerName ?? row.manufacturer?.name ?? undefined,
     kind: row.product?.kind ?? undefined,
     modelNo: row.modelNo ?? undefined,
     orderNo: row.orderNo ?? undefined,
-    purchasedAt: row.purchasedAt?.toISOString().split('T')[0] ?? undefined,
+    purchasedAt: formatDateTime(row.purchasedAt),
     purchasePrice: row.purchasePrice ?? undefined,
     currency: row.currency,
-    shippedAt: row.shippedAt?.toISOString().split('T')[0] ?? undefined,
-    receivedAt: row.receivedAt?.toISOString().split('T')[0] ?? undefined,
+    shippedAt: formatDateTime(row.shippedAt),
+    receivedAt: formatDateTime(row.receivedAt),
     expressCompany: row.expressCompany ?? undefined,
     trackingNo: row.trackingNo ?? undefined,
     shopId: row.shopId ?? undefined,
@@ -35,8 +37,8 @@ function mapStack(row: any): Stack {
     wipId: row.wipId ?? undefined,
     location: row.location ?? undefined,
     notes: row.notes ?? undefined,
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
+    createdAt: formatDateTime(row.createdAt) ?? '',
+    updatedAt: formatDateTime(row.updatedAt) ?? '',
   };
 }
 
@@ -138,7 +140,7 @@ function purchaseFields(dto: CreateStackDto | UpdateStackDto) {
 
 @Injectable()
 export class StackService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   /** 获取当前用户的堆积列表（分页） */
   async list(userId: number, dto: ListStacksDto): Promise<{ items: Stack[]; total: number }> {

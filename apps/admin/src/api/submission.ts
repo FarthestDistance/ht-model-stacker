@@ -1,21 +1,16 @@
 ﻿import type {
   ManufacturerSubmission,
+  Pagination,
+  PageQuery,
   ProductSubmission,
   ReviewStatusEnum,
 } from '@model-stacker/data';
 import { request } from './client';
 
-interface PageResult<T> {
-  items: T[];
-  total: number;
-}
-
-interface AdminPageQuery {
+interface AdminPageQuery extends PageQuery {
   reviewStatus?: ReviewStatusEnum;
   kind?: string;
   keyword?: string;
-  page?: number;
-  pageSize?: number;
 }
 
 function qs(query: AdminPageQuery): string {
@@ -29,12 +24,12 @@ function qs(query: AdminPageQuery): string {
 
 /** 厂家提交审核列表 */
 export function listManufacturerSubmissions(query: AdminPageQuery = {}) {
-  return request<PageResult<ManufacturerSubmission>>(`/submissions/manufacturers?${qs(query)}`);
+  return request<Pagination<ManufacturerSubmission>>(`/submissions/manufacturers?${qs(query)}`);
 }
 
 /** 产品提交审核列表 */
 export function listProductSubmissions(query: AdminPageQuery = {}) {
-  return request<PageResult<ProductSubmission>>(`/submissions/products?${qs(query)}`);
+  return request<Pagination<ProductSubmission>>(`/submissions/products?${qs(query)}`);
 }
 
 /** 通过厂家提交（合并进资料库） */

@@ -1,4 +1,4 @@
-import type { Stack } from '@model-stacker/data';
+import type { PageQuery, Pagination, Stack } from '@model-stacker/data';
 import { request } from './client';
 
 export interface ManufacturerOption {
@@ -48,20 +48,15 @@ export interface SaveStackPayload {
   likeness?: number | null;
 }
 
-export interface StackListResult {
-  items: Stack[];
-  total: number;
-}
+export type StackListResult = Pagination<Stack>;
 
-export interface StackListParams {
+export interface StackListParams extends PageQuery {
   statuses?: string[];
   channels?: string[];
   kind?: string;
   keyword?: string;
   startDate?: string;
   endDate?: string;
-  page?: number;
-  pageSize?: number;
 }
 
 /** 按名称模糊搜索已审核通过的厂家 */

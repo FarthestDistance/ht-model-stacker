@@ -9,7 +9,7 @@ import {
   modelTypeOptions,
   toolTypeOptions,
 } from '@model-stacker/components';
-import { ProductKindEnum, SourceTypeEnum } from '@model-stacker/data';
+import { buildDataSource, ProductKindEnum, SourceTypeEnum } from '@model-stacker/data';
 import type { MaterialEnum, ModelScaleEnum, ModelTypeEnum, ToolTypeEnum } from '@model-stacker/data';
 import { submitProduct } from '@/api/submission';
 
@@ -63,11 +63,8 @@ const rules: FormRules = {
 };
 
 const isModel = computed(() => form.kind === ProductKindEnum.MODEL);
-
-function buildDataSource(formValue: Form): string | undefined {
-  if (!formValue.dataSourceType) return undefined;
-  return formValue.dataSourceNote ? `${formValue.dataSourceType}|${formValue.dataSourceNote}` : formValue.dataSourceType;
-}
+// 子类字段仅对模型 / 工具辅料有意义；日用品等其他种类不填写 toolType
+const isToolSupply = computed(() => form.kind === ProductKindEnum.TOOL_SUPPLY);
 
 async function handleSubmit() {
   const valid = await formRef.value?.validate().catch(() => false);
@@ -78,12 +75,14 @@ async function handleSubmit() {
     modelNo: form.modelNo || undefined,
     kind: form.kind,
     modelTypes: isModel.value ? form.modelTypes : [],
-    toolType: isModel.value ? undefined : form.toolType || undefined,
+    toolType: isToolSupply.value ? form.toolType || undefined : undefined,
     material: form.material || undefined,
     scale: isModel.value ? form.scale || undefined : undefined,
     description: form.description || undefined,
     manufacturerName: form.manufacturerName || undefined,
-    dataSource: buildDataSource(form),
+    dataSource: form.dataSourceType
+      ? buildDataSource(form.dataSourceType, form.dataSourceNote)
+      : undefined,
     note: form.note || undefined,
   });
   ElMessage.success('提交成功，等待管理员审核');
@@ -122,7 +121,7 @@ async function handleSubmit() {
           </el-checkbox-button>
         </el-checkbox-group>
       </el-form-item>
-      <el-form-item v-if="!isModel" label="工具子类" prop="toolType">
+      <el-form-item v-if="isToolSupply" label="工具子类" prop="toolType">
         <el-select v-model="form.toolType" clearable placeholder="请选择">
           <el-option v-for="o in toolTypeOptions" :key="o.value" :label="o.label" :value="o.value" />
         </el-select>

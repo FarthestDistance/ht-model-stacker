@@ -121,7 +121,7 @@ function handleDeleted() {
 async function handleDelete(stack: Stack) {
   try {
     await ElMessageBox.confirm(
-      `确定删除堆积「${stack.itemName ?? "未命名"}」？删除后不可恢复。`,
+      `确定删除堆积「${stack.itemDisplayName ?? "未命名"}」？删除后不可恢复。`,
       "删除确认",
       { confirmButtonText: "删除", cancelButtonText: "取消", type: "warning" },
     );
@@ -138,7 +138,7 @@ async function handleDelete(stack: Stack) {
 // ---------------------------------------------------------------------------
 
 function displayName(item: Stack): string {
-  return item.itemName ?? "未命名";
+  return item.itemDisplayName ?? "未命名";
 }
 
 function priceText(item: Stack): string {

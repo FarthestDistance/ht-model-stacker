@@ -1,5 +1,5 @@
 ﻿import type { CommonStatusEnum, ReviewStatusEnum } from '../enums/common';
-import type { DateTimeString, DataSource, Id, ReviewFields, TimestampFields } from './common';
+import type { DataSource, DateTimeString, Id, PageQuery, ReviewFields, TimestampFields } from './common';
 
 /** 产品厂家 / 品牌 */
 export interface Manufacturer extends TimestampFields, ReviewFields {
@@ -19,15 +19,14 @@ export interface Manufacturer extends TimestampFields, ReviewFields {
   status: CommonStatusEnum;
   /** 数据来源（格式：来源类型|备注） */
   dataSource?: DataSource;
-  /** 数据更新时间（用于展示该条资料是否过期） */
+  /** 数据更新时间（时间，格式 `YYYY-MM-DD HH:mm:ss`，用于展示资料是否过期） */
   dataUpdatedAt?: DateTimeString;
 }
 
-export interface ManufacturerQuery {
+/** 厂家查询参数（部分筛选字段为预留） */
+export interface ManufacturerQuery extends PageQuery {
   keyword?: string;
   country?: string;
   status?: CommonStatusEnum;
   reviewStatus?: ReviewStatusEnum;
-  page?: number;
-  pageSize?: number;
 }

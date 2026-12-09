@@ -6,7 +6,9 @@ import {
   ManufacturerSubmissionInput,
   ProductSubmissionInput,
 } from '@model-stacker/data';
+import type { Image, Pagination } from '@model-stacker/data';
 import { PrismaService } from '../prisma/prisma.service';
+import { formatDate, formatDateTime } from '../common/date';
 
 /** 数组 / JSON 内容统一按 JSON 字符串落库（与资料库字段口径一致） */
 function toJson(value: unknown): string | undefined {
@@ -37,12 +39,12 @@ function mapManufacturerSubmission(row: any): MsType {
     dataSource: row.dataSource ?? undefined,
     note: row.note ?? undefined,
     reviewStatus: row.reviewStatus,
-    reviewDate: row.reviewDate?.toISOString() ?? undefined,
+    reviewDate: formatDateTime(row.reviewDate),
     reviewerId: row.reviewerId ?? undefined,
     reviewNote: row.reviewNote ?? undefined,
     linkedManufacturerId: row.linkedManufacturerId ?? undefined,
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
+    createdAt: formatDateTime(row.createdAt) ?? '',
+    updatedAt: formatDateTime(row.updatedAt) ?? '',
   };
 }
 
@@ -63,23 +65,23 @@ function mapProductSubmission(row: any): PsType {
     accessoryMaterials: (fromJson<string[]>(row.accessoryMaterials) ?? []) as PsType['accessoryMaterials'],
     scale: row.scale ?? undefined,
     year: row.year ?? undefined,
-    releaseDate: row.releaseDate?.toISOString() ?? undefined,
+    releaseDate: formatDate(row.releaseDate),
     description: row.description ?? undefined,
-    manuals: fromJson<string[]>(row.manuals) ?? [],
-    photos: fromJson<string[]>(row.photos) ?? [],
+    manuals: fromJson<Image[]>(row.manuals) ?? [],
+    photos: fromJson<Image[]>(row.photos) ?? [],
     tags: fromJson<string[]>(row.tags) ?? [],
     dataSource: row.dataSource ?? undefined,
     manualsSource: row.manualsSource ?? undefined,
     photosSource: row.photosSource ?? undefined,
     note: row.note ?? undefined,
     reviewStatus: row.reviewStatus,
-    reviewDate: row.reviewDate?.toISOString() ?? undefined,
+    reviewDate: formatDateTime(row.reviewDate),
     reviewerId: row.reviewerId ?? undefined,
     reviewNote: row.reviewNote ?? undefined,
     linkedProductId: row.linkedProductId ?? undefined,
     linkedManufacturerId: row.linkedManufacturerId ?? undefined,
-    createdAt: row.createdAt.toISOString(),
-    updatedAt: row.updatedAt.toISOString(),
+    createdAt: formatDateTime(row.createdAt) ?? '',
+    updatedAt: formatDateTime(row.updatedAt) ?? '',
   };
 }
 
@@ -132,14 +134,14 @@ export class SubmissionService {
         modelTypes: toJson(dto.modelTypes) ?? '[]',
         toolType: dto.toolType,
         material: dto.material,
-        accessoryMaterials: '[]',
+        accessoryMaterials: toJson(dto.accessoryMaterials) ?? '[]',
         scale: dto.scale,
         year: dto.year,
         releaseDate: dto.releaseDate ? new Date(dto.releaseDate) : undefined,
         description: dto.description,
-        manuals: '[]',
-        photos: '[]',
-        tags: '[]',
+        manuals: toJson(dto.manuals) ?? '[]',
+        photos: toJson(dto.photos) ?? '[]',
+        tags: toJson(dto.tags) ?? '[]',
         dataSource: dto.dataSource,
         manualsSource: dto.manualsSource,
         photosSource: dto.photosSource,
@@ -154,7 +156,7 @@ export class SubmissionService {
   async listMyManufacturerSubmissions(
     userId: number,
     query: { reviewStatus?: string; page?: number; pageSize?: number },
-  ): Promise<{ items: MsType[]; total: number }> {
+  ): Promise<Pagination<MsType>> {
     const { page = 1, pageSize = 20, reviewStatus } = query;
     const where: Prisma.ManufacturerSubmissionWhereInput = { userId, ...(reviewStatus ? { reviewStatus } : {}) };
     const [items, total] = await Promise.all([
@@ -166,13 +168,13 @@ export class SubmissionService {
       }),
       this.prisma.manufacturerSubmission.count({ where }),
     ]);
-    return { items: items.map(mapManufacturerSubmission), total };
+    return { items: items.map(mapManufacturerSubmission), total, page, pageSize };
   }
 
   async listMyProductSubmissions(
     userId: number,
     query: { reviewStatus?: string; page?: number; pageSize?: number },
-  ): Promise<{ items: PsType[]; total: number }> {
+  ): Promise<Pagination<PsType>> {
     const { page = 1, pageSize = 20, reviewStatus } = query;
     const where: Prisma.ProductSubmissionWhereInput = { userId, ...(reviewStatus ? { reviewStatus } : {}) };
     const [items, total] = await Promise.all([
@@ -184,7 +186,7 @@ export class SubmissionService {
       }),
       this.prisma.productSubmission.count({ where }),
     ]);
-    return { items: items.map(mapProductSubmission), total };
+    return { items: items.map(mapProductSubmission), total, page, pageSize };
   }
 
   // ---------- 管理员：列表 ----------
@@ -194,7 +196,7 @@ export class SubmissionService {
     keyword?: string;
     page?: number;
     pageSize?: number;
-  }): Promise<{ items: MsType[]; total: number }> {
+  }): Promise<Pagination<MsType>> {
     const { page = 1, pageSize = 20, reviewStatus, keyword } = query;
     const where: Prisma.ManufacturerSubmissionWhereInput = {
       ...(reviewStatus ? { reviewStatus } : {}),
@@ -209,7 +211,7 @@ export class SubmissionService {
       }),
       this.prisma.manufacturerSubmission.count({ where }),
     ]);
-    return { items: items.map(mapManufacturerSubmission), total };
+    return { items: items.map(mapManufacturerSubmission), total, page, pageSize };
   }
 
   async listProductSubmissions(query: {
@@ -218,7 +220,7 @@ export class SubmissionService {
     keyword?: string;
     page?: number;
     pageSize?: number;
-  }): Promise<{ items: PsType[]; total: number }> {
+  }): Promise<Pagination<PsType>> {
     const { page = 1, pageSize = 20, reviewStatus, kind, keyword } = query;
     const where: Prisma.ProductSubmissionWhereInput = {
       ...(reviewStatus ? { reviewStatus } : {}),
@@ -234,7 +236,7 @@ export class SubmissionService {
       }),
       this.prisma.productSubmission.count({ where }),
     ]);
-    return { items: items.map(mapProductSubmission), total };
+    return { items: items.map(mapProductSubmission), total, page, pageSize };
   }
 
   // ---------- 管理员：审核 ----------

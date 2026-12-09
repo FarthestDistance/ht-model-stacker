@@ -13,6 +13,7 @@ import {
 /**
  * 产品表单字段组 — 仅包含 el-form-item 集合，不含 el-form 容器。
  * 父级通过 v-model 绑定表单对象，用 el-form 包裹后即可复用。
+ * 模型子类 / 比例仅 MODEL 显示，工具子类仅 TOOL_SUPPLY 显示，其余种类不显示子类字段。
  */
 const props = defineProps<{
   /** 表单对象（响应式），字段参照 Product 表单子集 */

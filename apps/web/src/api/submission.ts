@@ -4,14 +4,9 @@
   ProductSubmission,
   ProductSubmissionInput,
   ReviewStatusEnum,
+  Pagination,
 } from '@model-stacker/data';
 import { request } from './client';
-
-/** 分页包装（后端返回 { items, total }，此处转为 Pagination 结构） */
-interface PageResult<T> {
-  items: T[];
-  total: number;
-}
 
 /** 提交厂家资料 */
 export function submitManufacturer(payload: ManufacturerSubmissionInput) {
@@ -36,7 +31,7 @@ export function listMyManufacturerSubmissions(params: {
   pageSize?: number;
 }) {
   const qs = new URLSearchParams(params as Record<string, string>).toString();
-  return request<PageResult<ManufacturerSubmission>>(`/submissions/my/manufacturers?${qs}`);
+  return request<Pagination<ManufacturerSubmission>>(`/submissions/my/manufacturers?${qs}`);
 }
 
 /** 我的产品提交列表 */
@@ -46,5 +41,5 @@ export function listMyProductSubmissions(params: {
   pageSize?: number;
 }) {
   const qs = new URLSearchParams(params as Record<string, string>).toString();
-  return request<PageResult<ProductSubmission>>(`/submissions/my/products?${qs}`);
+  return request<Pagination<ProductSubmission>>(`/submissions/my/products?${qs}`);
 }

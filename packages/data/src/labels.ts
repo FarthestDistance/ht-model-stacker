@@ -59,6 +59,10 @@ export const sourceTypeLabels: Record<SourceTypeEnum, string> = {
 export const kindLabels: Record<ProductKindEnum, string> = {
   [ProductKindEnum.MODEL]: '比例模型',
   [ProductKindEnum.TOOL_SUPPLY]: '工具辅料',
+  [ProductKindEnum.DAILY_NECESSITIES]: '日用品',
+  [ProductKindEnum.HARDWARE]: '五金',
+  [ProductKindEnum.FURNITURE]: '家具',
+  [ProductKindEnum.ELECTRONICS]: '电子产品',
 };
 
 /** 模型子类显示表 */
