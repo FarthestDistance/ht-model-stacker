@@ -15,8 +15,7 @@ function emptyUser(): User {
 
 /**
  * 用户信息与权限仅保存在内存中（不写 localStorage），
- * 每次应用启动凭 token 重新获取用户信息；
- * 当前登录与用户信息均为 mock 数据，后端就绪后仅需替换 api/auth.ts 内部实现。
+ * 每次应用启动凭 token 重新获取用户信息。
  */
 export const useUserStore = defineStore('user', {
   state: (): User => emptyUser(),
@@ -35,9 +34,12 @@ export const useUserStore = defineStore('user', {
     async login(params: LoginParams) {
       const { token } = await loginByPassword(params);
       setToken(token);
-      // 登录成功后查询用户信息
-      const user = await getUserProfile();
-      Object.assign(this, user);
+      try {
+        Object.assign(this, await getUserProfile());
+      } catch (error) {
+        this.logout();
+        throw error;
+      }
     },
     async fetchProfile() {
       if (!getToken()) {

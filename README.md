@@ -32,6 +32,21 @@ pnpm --filter @model-stacker/server prisma:push
 
 `prisma:push` 按 [Prisma schema](apps/server/prisma/schema.prisma) 同步 SQLite，并生成 Prisma Client。示例配置默认使用 `apps/server/prisma/dev.db`。项目当前采用 schema 直推工作流。
 
+在 `apps/server/.env` 中配置独立的 `JWT_SECRET`。可运行 `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"` 生成密钥，填入后即可启动服务端。
+
+### 准备登录账号
+
+先执行 `pnpm --filter @model-stacker/server build`。每次运行下列账号命令前，在当前终端通过环境变量 `MODEL_STACKER_ACCOUNT_PASSWORD` 提供该账号的密码（12～256 字符）。创建后可用 `Remove-Item Env:MODEL_STACKER_ACCOUNT_PASSWORD` 清除终端中的密码。
+
+```powershell
+pnpm --filter @model-stacker/server user:create stacker 堆积人
+pnpm --filter @model-stacker/server user:create reviewer 审核员 --admin
+```
+
+已有用户可用 `pnpm --filter @model-stacker/server user:create <账号> --user-id=<ID>` 绑定凭证，保留该用户的个人记录和权限。管理员账号可登录管理后台。
+
+### 启动应用
+
 在三个终端中分别执行下列命令。
 
 | 命令 | 默认地址 |
@@ -40,7 +55,7 @@ pnpm --filter @model-stacker/server prisma:push
 | `pnpm dev:web` | [堆积人前端](http://localhost:5173) |
 | `pnpm dev:admin` | [管理后台](http://localhost:5174) |
 
-两个前端的 Vite 开发代理将 `/api` 转发到本地 3000 端口。调整服务端口时，同步更新两个 Vite 配置中的代理地址。用户端当前使用模拟登录与用户资料，受保护的服务端接口需要服务端签发的 JWT。完整登录联调以开发计划的第一阶段为准。
+两个前端的 Vite 开发代理将 `/api` 转发到本地 3000 端口。调整服务端口时，同步更新两个 Vite 配置中的代理地址。
 
 ## 常用命令
 

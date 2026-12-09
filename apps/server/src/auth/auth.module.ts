@@ -10,10 +10,13 @@ import { RolesGuard } from './roles.guard';
   imports: [
     JwtModule.registerAsync({
       global: true,
-      useFactory: (config: ConfigService) => ({
-        secret: config.get<string>('JWT_SECRET') ?? 'dev-only-secret',
-        signOptions: { expiresIn: '7d' },
-      }),
+      useFactory: (config: ConfigService) => {
+        const secret = config.get<string>('JWT_SECRET')?.trim();
+        if (!secret || Buffer.byteLength(secret) < 32) {
+          throw new Error('请配置至少 32 字节的 JWT_SECRET');
+        }
+        return { secret, signOptions: { expiresIn: '7d' } };
+      },
       inject: [ConfigService],
     }),
   ],

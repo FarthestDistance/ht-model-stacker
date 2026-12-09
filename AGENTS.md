@@ -151,7 +151,7 @@ Vite config 已添加源码 alias,dev 模式直连 `src/`,无需额外配置。
 
 ## 鉴权约定
 
-- 鉴权凭证可保存在 localStorage，用户资料与权限仅存 Pinia 内存。目标流程在应用启动时调用 `/auth/me`，当前用户端由 mock 提供用户资料。
+- 鉴权凭证可保存在 localStorage，用户资料与权限仅存 Pinia 内存。Web 与后台启动时通过 `/auth/me` 恢复会话。
 - 服务端私有接口由 `JwtAuthGuard` 校验身份，并按用户 ID 约束数据访问。需要特定权限的接口使用 `RolesGuard` 和 `@Roles(...)`，按请求从数据库读取权限。
 
 ## 数据来源约定

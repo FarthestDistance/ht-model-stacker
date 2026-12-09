@@ -24,11 +24,21 @@ model User {
   permissions String   @default("[]")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+  credential  UserCredential?
   stacks      Stack[]
   wips        Wip[]
   supplementRequests DataSupplementRequest[]
 
   @@map("user")
+}
+
+model UserCredential {
+  userId       Int    @id
+  user         User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account      String @unique
+  passwordHash String
+
+  @@map("user_credential")
 }
 
 model Manufacturer {
