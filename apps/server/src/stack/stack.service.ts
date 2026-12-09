@@ -27,7 +27,7 @@ function mapStack(row: any): Stack {
     expressCompany: row.expressCompany ?? undefined,
     trackingNo: row.trackingNo ?? undefined,
     shopId: row.shopId ?? undefined,
-    shopName: row.shopName ?? row.shop?.name ?? undefined,
+    shopName: row.shop?.name ?? row.shopName ?? undefined,
     channel: row.channel ?? undefined,
     status: row.status,
     likeness: row.likeness ?? undefined,
@@ -77,28 +77,59 @@ export interface CreateStackDto {
 export interface UpdateStackDto {
   orderNo?: string;
   purchasedAt?: string;
-  purchasePrice?: number;
+  purchasePrice?: number | null;
   currency?: string;
   shippedAt?: string;
   receivedAt?: string;
   expressCompany?: string;
   trackingNo?: string;
-  channel?: string;
+  channel?: string | null;
   /** 购买店铺：选中的后端店铺为 ID；用户新增为名称 */
   shop?: number | string;
   status?: string;
-  likeness?: number;
+  likeness?: number | null;
   location?: string;
   notes?: string;
 }
 
 export interface ListStacksDto {
   status?: string;
+  statuses?: string;
+  channels?: string;
+  kind?: string;
   keyword?: string;
   startDate?: string;
   endDate?: string;
   page?: number;
   pageSize?: number;
+}
+
+function parseDate(value: string, field: string): Date {
+  const message = `${field}须为有效日期（YYYY-MM-DD）`;
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    throw new BadRequestException(message);
+  }
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
+    throw new BadRequestException(message);
+  }
+  return date;
+}
+
+function purchaseFields(dto: CreateStackDto | UpdateStackDto) {
+  if (dto.likeness != null && (!Number.isInteger(dto.likeness) || dto.likeness < 1 || dto.likeness > 5)) {
+    throw new BadRequestException('喜爱程度须为 1～5 星');
+  }
+  if (dto.purchasePrice != null && (!Number.isFinite(dto.purchasePrice) || dto.purchasePrice < 0)) {
+    throw new BadRequestException('购买金额须为非负数');
+  }
+  return {
+    purchasedAt: dto.purchasedAt ? parseDate(dto.purchasedAt, '购买日期') : undefined,
+    shippedAt: dto.shippedAt ? parseDate(dto.shippedAt, '发货日期') : dto.shippedAt === '' ? null : undefined,
+    receivedAt: dto.receivedAt ? parseDate(dto.receivedAt, '收货日期') : dto.receivedAt === '' ? null : undefined,
+    purchasePrice: dto.purchasePrice,
+    likeness: dto.likeness,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -111,35 +142,44 @@ export class StackService {
 
   /** 获取当前用户的堆积列表（分页） */
   async list(userId: number, dto: ListStacksDto): Promise<{ items: Stack[]; total: number }> {
-    const { status, keyword, startDate, endDate } = dto;
-    const page = Math.max(1, Number(dto.page) || 1);
-    const pageSize = Math.min(100, Math.max(1, Number(dto.pageSize) || 20));
+    const { status, statuses, channels, kind, keyword, startDate, endDate } = dto;
+    const requestedPage = Number(dto.page);
+    const requestedSize = Number(dto.pageSize);
+    const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
+    const pageSize = Number.isSafeInteger(requestedSize) && requestedSize > 0 ? Math.min(100, requestedSize) : 20;
     const where: Prisma.StackWhereInput = { userId };
 
-    if (status) {
-      where.status = status;
-    }
+    if (typeof statuses === 'string' && statuses) where.status = { in: statuses.split(',') };
+    else if (typeof status === 'string' && status) where.status = status;
+    if (typeof channels === 'string' && channels) where.channel = { in: channels.split(',') };
+    if (typeof kind === 'string' && kind) where.product = { is: { kind } };
 
     if (startDate || endDate) {
       where.purchasedAt = {};
-      if (startDate) (where.purchasedAt as any).gte = new Date(startDate);
-      if (endDate) (where.purchasedAt as any).lte = new Date(endDate + 'T23:59:59');
+      if (startDate) where.purchasedAt.gte = parseDate(startDate, '开始日期');
+      if (endDate) {
+        const end = parseDate(endDate, '结束日期');
+        end.setUTCDate(end.getUTCDate() + 1);
+        where.purchasedAt.lt = end;
+      }
     }
 
-    if (keyword?.trim()) {
+    if (typeof keyword === 'string' && keyword.trim()) {
       const kw = keyword.trim();
       where.OR = [
         { itemName: { contains: kw } },
         { manufacturerName: { contains: kw } },
         { modelNo: { contains: kw } },
         { notes: { contains: kw } },
+        { product: { is: { OR: [{ name: { contains: kw } }, { modelNo: { contains: kw } }] } } },
+        { manufacturer: { is: { name: { contains: kw } } } },
       ];
     }
 
-    const [rows, total] = await Promise.all([
+    const [rows, total] = await this.prisma.$transaction([
       this.prisma.stack.findMany({
         where,
-        orderBy: { purchasedAt: 'desc' },
+        orderBy: [{ purchasedAt: 'desc' }, { id: 'desc' }],
         skip: (page - 1) * pageSize,
         take: pageSize,
         include: stackInclude,
@@ -216,18 +256,14 @@ export class StackService {
         manufacturerName: manufacturerName ?? undefined,
         modelNo: modelNo ?? undefined,
         orderNo: dto.orderNo || undefined,
-        purchasedAt: dto.purchasedAt ? new Date(dto.purchasedAt) : undefined,
-        purchasePrice: dto.purchasePrice,
+        ...purchaseFields(dto),
         currency: dto.currency || 'CNY',
-        shippedAt: dto.shippedAt ? new Date(dto.shippedAt) : undefined,
-        receivedAt: dto.receivedAt ? new Date(dto.receivedAt) : undefined,
         expressCompany: dto.expressCompany || undefined,
         trackingNo: dto.trackingNo || undefined,
         channel: dto.channel || undefined,
         shopId: shopId ?? undefined,
         shopName: shopName ?? undefined,
         status: dto.status || 'UNSTARTED',
-        likeness: dto.likeness,
         location: dto.location || undefined,
         notes: dto.notes || undefined,
       },
@@ -247,18 +283,14 @@ export class StackService {
       where: { id },
       data: {
         orderNo: dto.orderNo,
-        purchasedAt: dto.purchasedAt ? new Date(dto.purchasedAt) : undefined,
-        purchasePrice: dto.purchasePrice,
+        ...purchaseFields(dto),
         currency: dto.currency,
-        shippedAt: dto.shippedAt ? new Date(dto.shippedAt) : undefined,
-        receivedAt: dto.receivedAt ? new Date(dto.receivedAt) : undefined,
         expressCompany: dto.expressCompany,
         trackingNo: dto.trackingNo,
         channel: dto.channel,
-        shopId: typeof dto.shop === 'number' ? dto.shop : undefined,
-        shopName: typeof dto.shop === 'string' ? dto.shop || undefined : undefined,
+        shopId: dto.shop === undefined ? undefined : typeof dto.shop === 'number' ? dto.shop : null,
+        shopName: dto.shop === undefined ? undefined : typeof dto.shop === 'string' ? dto.shop.trim() || null : null,
         status: dto.status,
-        likeness: dto.likeness,
         location: dto.location,
         notes: dto.notes,
       },

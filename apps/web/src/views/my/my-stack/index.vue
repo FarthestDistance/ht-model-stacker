@@ -1,5 +1,5 @@
 ﻿<script setup lang="ts">
-import { computed, onMounted, ref, watch } from "vue";
+import { onMounted, ref, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import {
   CurrencyEnum,
@@ -47,60 +47,45 @@ function resetMoreFilters() {
   purchaseRange.value = null;
 }
 
-watch([kindScope, filterStatuses, filterChannels, purchaseRange], () => {
-  page.value = 1;
-});
-
 // ---------------------------------------------------------------------------
 // 后端分页查询
 // ---------------------------------------------------------------------------
 
+let latestRequest = 0;
+
 async function fetchList() {
+  const requestId = ++latestRequest;
   loading.value = true;
   try {
     const res = await getStacks({
       keyword: keyword.value || undefined,
-      status: filterStatuses.value.length === 1 ? filterStatuses.value[0] : undefined,
+      statuses: filterStatuses.value,
+      channels: filterChannels.value,
+      kind: kindScope.value === "ALL" ? undefined : kindScope.value,
       startDate: purchaseRange.value?.[0] || undefined,
       endDate: purchaseRange.value?.[1] || undefined,
       page: page.value,
       pageSize: pageSize.value,
     });
+    if (requestId !== latestRequest) return;
     list.value = res.items;
     totalCount.value = res.total;
+    const lastPage = Math.max(1, Math.ceil(res.total / pageSize.value));
+    if (page.value > lastPage) page.value = lastPage;
   } catch (e) {
-    ElMessage.error((e as Error).message || "加载失败");
+    if (requestId === latestRequest) ElMessage.error((e as Error).message || "加载失败");
   } finally {
-    loading.value = false;
+    if (requestId === latestRequest) loading.value = false;
   }
 }
-
-/**
- * 前端二次过滤：种类 / 渠道。
- * 种类仅能按「已关联资料库产品」的 kind 判断（未关联的自由文本无种类，
- * 只出现在「全部」下）；渠道为精确匹配。
- */
-const filteredList = computed(() => {
-  let result = list.value;
-
-  if (kindScope.value !== "ALL") {
-    result = result.filter((item) => item.kind === kindScope.value);
-  }
-
-  if (filterChannels.value.length) {
-    const channels = filterChannels.value;
-    result = result.filter((item) => !!item.channel && channels.includes(item.channel));
-  }
-
-  return result;
-});
 
 function handleSearch() {
-  page.value = 1;
-  fetchList();
+  if (page.value === 1) fetchList();
+  else page.value = 1;
 }
 
-watch(page, () => fetchList());
+watch([kindScope, filterStatuses, filterChannels, purchaseRange, pageSize], handleSearch);
+watch(page, fetchList);
 
 onMounted(() => fetchList());
 
@@ -250,10 +235,10 @@ function dateText(item: Stack): string {
     </header>
 
     <div v-loading="loading" class="list-scroll">
-      <div v-if="filteredList.length" class="card-list" :class="viewMode">
+      <div v-if="list.length" class="card-list" :class="viewMode">
         <template v-if="viewMode === 'list'">
           <article
-            v-for="item in filteredList"
+            v-for="item in list"
             :key="item.id"
             class="stack-card row"
             @click="openEdit(item)"
@@ -288,7 +273,7 @@ function dateText(item: Stack): string {
 
         <template v-else>
           <article
-            v-for="item in filteredList"
+            v-for="item in list"
             :key="item.id"
             class="stack-card col"
             @click="openEdit(item)"
@@ -344,6 +329,7 @@ function dateText(item: Stack): string {
       v-model="formVisible"
       :stack-id="editingStackId"
       @saved="handleSaved"
+      @saved-next="handleSaved"
       @deleted="handleDeleted"
     />
   </section>

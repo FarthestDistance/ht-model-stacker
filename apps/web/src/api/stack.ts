@@ -32,7 +32,7 @@ export interface SaveStackPayload {
   location?: string;
   notes?: string;
   purchasedAt?: string;
-  purchasePrice?: number;
+  purchasePrice?: number | null;
   currency?: string;
   /** 发货时间 */
   shippedAt?: string;
@@ -42,10 +42,10 @@ export interface SaveStackPayload {
   expressCompany?: string;
   /** 快递单号 */
   trackingNo?: string;
-  channel?: string;
+  channel?: string | null;
   status?: string;
   /** 喜爱程度（1-5） */
-  likeness?: number;
+  likeness?: number | null;
 }
 
 export interface StackListResult {
@@ -54,7 +54,9 @@ export interface StackListResult {
 }
 
 export interface StackListParams {
-  status?: string;
+  statuses?: string[];
+  channels?: string[];
+  kind?: string;
   keyword?: string;
   startDate?: string;
   endDate?: string;
