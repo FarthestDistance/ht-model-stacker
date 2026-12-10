@@ -11,6 +11,7 @@
     "start:prod": "node dist/main",
     "user:create": "node --env-file-if-exists=.env dist/auth/provision-user.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "nest build && node --test \"test/*.test.cjs\"",
     "prisma:generate": "prisma generate",
     "prisma:push": "prisma db push",
     "prisma:studio": "prisma studio"

@@ -1,30 +1,21 @@
 ﻿<script setup lang="ts">
-import { CommonStatusEnum } from "@model-stacker/data";
+import type { Manufacturer } from "@model-stacker/data";
 import { commonStatusLabels, commonStatusTagTypes } from "../options";
 
-interface ManufacturerItem {
-  id: string;
-  name: string;
-  fullName?: string;
-  country?: string;
-  website?: string;
-  description?: string;
-  status: CommonStatusEnum;
-}
-
-defineProps<{ item: ManufacturerItem }>();
-
-defineEmits<{ click: [item: ManufacturerItem] }>();
+defineProps<{ item: Manufacturer }>();
+defineEmits<{ select: [item: Manufacturer] }>();
 </script>
 
 <template>
-  <article class="mfr-card row" @click="$emit('click', item)">
+  <article class="mfr-card row" @click="$emit('select', item)">
     <div class="logo-area">
       <slot name="logo"></slot>
     </div>
     <div class="row-info">
       <div class="card-head">
-        <h4 class="name">{{ item.name }}</h4>
+        <h4 class="name">
+          <el-button link @click.stop="$emit('select', item)">{{ item.name }}</el-button>
+        </h4>
         <el-tag size="small" :type="commonStatusTagTypes[item.status]">
           {{ commonStatusLabels[item.status] }}
         </el-tag>
@@ -48,7 +39,7 @@ defineEmits<{ click: [item: ManufacturerItem] }>();
   </article>
 </template>
 
-<style scoped>
+<style lang="scss" scoped>
 .mfr-card {
   padding: 12px 14px;
   background: var(--app-surface-color, #fff);

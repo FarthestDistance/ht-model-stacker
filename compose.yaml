@@ -1,0 +1,40 @@
+name: model-stacker
+
+services:
+  server:
+    build:
+      context: .
+      target: server
+    environment:
+      DATABASE_URL: file:/var/lib/model-stacker/model-stacker.db
+      JWT_SECRET: ${JWT_SECRET:?请在根目录 .env 设置 JWT_SECRET}
+      PORT: "3000"
+    volumes:
+      - sqlite-data:/var/lib/model-stacker
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
+      retries: 5
+
+  gateway:
+    build:
+      context: .
+      target: gateway
+    depends_on:
+      server:
+        condition: service_healthy
+    ports:
+      - "${WEB_BIND_ADDRESS:-127.0.0.1}:${WEB_PORT:-8080}:8080"
+      - "${ADMIN_BIND_ADDRESS:-127.0.0.1}:${ADMIN_PORT:-8081}:8081"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/api/health && wget -q -O /dev/null http://127.0.0.1:8080/ && wget -q -O /dev/null http://127.0.0.1:8081/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  sqlite-data:
