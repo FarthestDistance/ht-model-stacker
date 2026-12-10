@@ -1,14 +1,30 @@
+<script setup lang="ts">
+import { useRoute, useRouter } from 'vue-router';
+import { useSessionStore } from '@/stores/session';
+
+const route = useRoute();
+const router = useRouter();
+const session = useSessionStore();
+
+async function logout() {
+  session.logout();
+  await router.replace({ name: 'login' });
+}
+</script>
+
 <template>
-  <el-container class="layout">
+  <router-view v-if="route.name === 'login'" />
+  <el-container v-else-if="session.user" class="layout">
     <el-aside width="200px" class="layout-aside">
       <h2 class="logo">ModelStacker</h2>
-      <el-menu router default-active="/">
+      <el-menu router :default-active="route.path">
         <el-menu-item index="/">概览</el-menu-item>
         <el-menu-item index="/product">产品管理</el-menu-item>
         <el-menu-item index="/manufacturer">厂家管理</el-menu-item>
         <el-menu-item index="/price">价格走势</el-menu-item>
         <el-menu-item index="/submission">提交审核</el-menu-item>
       </el-menu>
+      <el-button text @click="logout">退出登录</el-button>
     </el-aside>
     <el-container>
       <el-main>

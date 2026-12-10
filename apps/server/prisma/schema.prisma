@@ -1,7 +1,7 @@
 // ModelStacker 数据模型
 // 枚举值（status/kind/type/currency 等）以字符串存储，code 定义见 @model-stacker/data
 //
-// ⚠️ 本项目不使用 migrations：调整表结构直接改本文件，然后执行 `pnpm db:push` 同步。
+// ⚠️ 本项目不使用 migrations：调整表结构后执行 `pnpm --filter @model-stacker/server prisma:push` 同步。
 // 禁止提交任何 prisma/migrations/ 目录（详见根目录 AGENTS.md）。
 
 generator client {
@@ -24,11 +24,21 @@ model User {
   permissions String   @default("[]")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+  credential  UserCredential?
   stacks      Stack[]
   wips        Wip[]
   supplementRequests DataSupplementRequest[]
 
   @@map("user")
+}
+
+model UserCredential {
+  userId       Int    @id
+  user         User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account      String @unique
+  passwordHash String
+
+  @@map("user_credential")
 }
 
 model Manufacturer {
@@ -71,6 +81,7 @@ model Theme {
   updatedAt DateTime @updatedAt
   products  Product[]
   stacks    Stack[]
+  supplementRequests DataSupplementRequest[]
 
   @@index([parentId])
   @@index([name])
@@ -241,8 +252,9 @@ model Stack {
   modelNo          String?
   // 订单号
   orderNo          String?
-  wip           Wip?     @relation(fields: [wipId], references: [id], onDelete: SetNull)
+  wip           Wip?     @relation("StackCurrentWip", fields: [wipId], references: [id], onDelete: SetNull)
   wipId         Int?
+  sourceWips    Wip[]    @relation("WipSourceStack")
   purchasedAt   DateTime @default(now())
   purchasePrice Float?
   currency      String   @default("CNY")
@@ -283,6 +295,19 @@ model DataSupplementRequest {
   type                 String   @default("PRODUCT")
   name                 String
   manufacturerName     String?
+  kind                 String?
+  theme                Theme?   @relation(fields: [themeId], references: [id], onDelete: SetNull)
+  themeId              Int?
+  modelNo              String?
+  scale                String?
+  material             String?
+  releaseDate          DateTime?
+  // 图片数组 / 数据来源 / 回填绑定均按 JSON 字符串存储
+  manuals              String?
+  photos               String?
+  dataSource           String?
+  manualsSource        String?
+  photosSource         String?
   note                 String?
   reviewStatus         String   @default("PENDING")
   reviewDate           DateTime?
@@ -290,31 +315,40 @@ model DataSupplementRequest {
   reviewNote           String?
   linkedProductId      Int?
   linkedManufacturerId Int?
+  binding              String?
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
 
   @@index([userId, reviewStatus])
   @@index([stackId])
+  @@index([themeId])
   @@index([linkedProductId])
   @@map("data_supplement_request")
 }
 
 model Wip {
-  id         Int      @id @default(autoincrement())
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId     Int
-  product    Product  @relation(fields: [productId], references: [id])
-  productId  Int
-  startedAt  DateTime @default(now())
-  stage      String   @default("UNASSEMBLED")
-  status     String   @default("WIP")
-  photos     String?
-  notes      String?
-  stacks     Stack[]
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  id               Int      @id @default(autoincrement())
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId           Int
+  // 来源堆积必填；资料库产品不强绑定，未关联时用自由文本字段
+  stack            Stack    @relation("WipSourceStack", fields: [stackId], references: [id], onDelete: Cascade)
+  stackId          Int
+  product          Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  productId        Int?
+  itemName         String?
+  manufacturerName String?
+  startedAt        DateTime @default(now())
+  finishedAt       DateTime?
+  stage            String   @default("UNASSEMBLED")
+  status           String   @default("WIP")
+  photos           String?
+  notes            String?
+  linkedStacks     Stack[]  @relation("StackCurrentWip")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
   @@index([userId, status])
+  @@index([stackId])
   @@index([productId])
   @@map("wip")
 }

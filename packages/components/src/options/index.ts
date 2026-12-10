@@ -99,6 +99,10 @@ export const kindOptions: SelectOption<ProductKindEnum>[] = enumToOptions(kindLa
 export const kindTagTypes: Record<ProductKindEnum, TagType> = {
   [ProductKindEnum.MODEL]: 'primary',
   [ProductKindEnum.TOOL_SUPPLY]: 'info',
+  [ProductKindEnum.DAILY_NECESSITIES]: 'success',
+  [ProductKindEnum.HARDWARE]: 'warning',
+  [ProductKindEnum.FURNITURE]: 'primary',
+  [ProductKindEnum.ELECTRONICS]: 'info',
 };
 
 export { kindLabels } from '@model-stacker/data';

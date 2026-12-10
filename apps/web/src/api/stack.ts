@@ -1,4 +1,4 @@
-import type { Stack } from '@model-stacker/data';
+import type { PageQuery, Pagination, Stack } from '@model-stacker/data';
 import { request } from './client';
 
 export interface ManufacturerOption {
@@ -32,7 +32,7 @@ export interface SaveStackPayload {
   location?: string;
   notes?: string;
   purchasedAt?: string;
-  purchasePrice?: number;
+  purchasePrice?: number | null;
   currency?: string;
   /** 发货时间 */
   shippedAt?: string;
@@ -42,24 +42,21 @@ export interface SaveStackPayload {
   expressCompany?: string;
   /** 快递单号 */
   trackingNo?: string;
-  channel?: string;
+  channel?: string | null;
   status?: string;
   /** 喜爱程度（1-5） */
-  likeness?: number;
+  likeness?: number | null;
 }
 
-export interface StackListResult {
-  items: Stack[];
-  total: number;
-}
+export type StackListResult = Pagination<Stack>;
 
-export interface StackListParams {
-  status?: string;
+export interface StackListParams extends PageQuery {
+  statuses?: string[];
+  channels?: string[];
+  kind?: string;
   keyword?: string;
   startDate?: string;
   endDate?: string;
-  page?: number;
-  pageSize?: number;
 }
 
 /** 按名称模糊搜索已审核通过的厂家 */

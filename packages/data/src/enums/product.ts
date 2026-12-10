@@ -1,9 +1,17 @@
-﻿/** 产品种类：比例模型 / 工具辅料 */
+﻿/** 产品种类：比例模型 / 工具辅料 / 日用品 / 五金 / 家具 / 电子产品 */
 export enum ProductKindEnum {
   /** 比例模型 */
   MODEL = 'MODEL',
   /** 工具辅料 */
   TOOL_SUPPLY = 'TOOL_SUPPLY',
+  /** 日用品 */
+  DAILY_NECESSITIES = 'DAILY_NECESSITIES',
+  /** 五金 */
+  HARDWARE = 'HARDWARE',
+  /** 家具 */
+  FURNITURE = 'FURNITURE',
+  /** 电子产品 */
+  ELECTRONICS = 'ELECTRONICS',
 }
 
 /** 模型子类（比例模型细分，可多选，用法同 tag 标记） */

@@ -1,5 +1,5 @@
 import type { ShopPlatformEnum } from '../enums/shop';
-import type { DateTimeString, Id, TimestampFields } from './common';
+import type { DateString, Id, PageQuery, TimestampFields } from './common';
 
 /** 店铺（线上 / 线下店铺，资料库概念之一） */
 export interface Shop extends TimestampFields {
@@ -14,15 +14,13 @@ export interface Shop extends TimestampFields {
   location?: string;
   /** 平台：淘宝 / 京东 / 闲鱼 / 亚马逊 / 线下 / 其他 */
   platform: ShopPlatformEnum;
-  /** 数据更新时间（用于展示该店铺数据是否过期） */
-  dataUpdatedAt: DateTimeString;
+  /** 数据更新时间（日期，格式 `YYYY-MM-DD`，用于展示店铺资料是否过期） */
+  dataUpdatedAt: DateString;
 }
 
-/** 店铺查询参数 */
-export interface ShopQuery {
+/** 店铺查询参数（预留） */
+export interface ShopQuery extends PageQuery {
   /** 按名称 / 外号 / 位置模糊搜索 */
   keyword?: string;
   platform?: ShopPlatformEnum;
-  page?: number;
-  pageSize?: number;
 }
