@@ -30,3 +30,14 @@ export interface ManufacturerQuery extends PageQuery {
   status?: CommonStatusEnum;
   reviewStatus?: ReviewStatusEnum;
 }
+
+/** 后台直接维护厂家。可选文本传 null 时清空对应字段。 */
+export interface ManufacturerWriteInput {
+  name: string;
+  fullName?: string | null;
+  country?: string | null;
+  website?: string | null;
+  description?: string | null;
+  logoUrl?: string | null;
+  status?: CommonStatusEnum;
+}

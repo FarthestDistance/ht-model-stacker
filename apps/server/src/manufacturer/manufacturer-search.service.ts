@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { CommonStatusEnum, ReviewStatusEnum, type DataSource, type Manufacturer, type ManufacturerQuery, type Pagination } from '@model-stacker/data';
 import type { Manufacturer as ManufacturerRow, Prisma } from '@prisma/client';
 import { formatDateTime } from '../common/date';
+import { parsePage } from '../common/page-query';
 import { PrismaService } from '../prisma/prisma.service';
 
 /** 简单的搜索结果项（仅含 id 和 name，供前端下拉使用） */
@@ -19,13 +20,13 @@ function queryValues(value: string | string[] | undefined): string[] {
   return [value ?? []].flat().filter((entry) => entry.trim().length > 0);
 }
 
-function publicWebsite(value: string | null): string | undefined {
+export function publicWebsite(value: string | null): string | undefined {
   if (!value || !URL.canParse(value)) return undefined;
   const url = new URL(value);
   return ['https:', 'http:'].includes(url.protocol) ? url.href : undefined;
 }
 
-function mapManufacturer(row: ManufacturerRow): Manufacturer {
+export function mapManufacturer(row: ManufacturerRow): Manufacturer {
   return {
     id: row.id,
     name: row.name,
@@ -37,7 +38,7 @@ function mapManufacturer(row: ManufacturerRow): Manufacturer {
     status: row.status as CommonStatusEnum,
     dataSource: (row.dataSource ?? undefined) as DataSource | undefined,
     dataUpdatedAt: formatDateTime(row.dataUpdatedAt),
-    reviewStatus: ReviewStatusEnum.APPROVED,
+    reviewStatus: row.reviewStatus as ReviewStatusEnum,
     createdAt: formatDateTime(row.createdAt)!,
     updatedAt: formatDateTime(row.updatedAt)!,
   };
@@ -47,14 +48,8 @@ function mapManufacturer(row: ManufacturerRow): Manufacturer {
 export class ManufacturerSearchService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async list(query: ListManufacturersDto): Promise<Pagination<Manufacturer>> {
-    const page = Number(query.page ?? 1);
-    const pageSize = Number(query.pageSize ?? 20);
-    const skip = (page - 1) * pageSize;
-    if (!Number.isSafeInteger(page) || page < 1 || !Number.isSafeInteger(skip) ||
-        !Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100) {
-      throw new BadRequestException('页码须为正整数，每页条数须为 1～100');
-    }
+  async list(query: ListManufacturersDto, approvedOnly = true): Promise<Pagination<Manufacturer>> {
+    const { page, pageSize, skip } = parsePage(query);
 
     const countries = queryValues(query.countries ?? query.country);
     const statuses = queryValues(query.statuses ?? query.status);
@@ -62,7 +57,12 @@ export class ManufacturerSearchService {
       throw new BadRequestException('厂家状态无效');
     }
     const keyword = typeof query.keyword === 'string' ? query.keyword.trim() : '';
-    const where: Prisma.ManufacturerWhereInput = { reviewStatus: ReviewStatusEnum.APPROVED };
+    if (!approvedOnly && query.reviewStatus && !Object.values(ReviewStatusEnum).includes(query.reviewStatus)) {
+      throw new BadRequestException('审核状态无效');
+    }
+    const where: Prisma.ManufacturerWhereInput = {
+      reviewStatus: approvedOnly ? ReviewStatusEnum.APPROVED : query.reviewStatus || undefined,
+    };
     if (countries.length) where.country = { in: countries };
     if (statuses.length) where.status = { in: statuses };
     if (keyword) {

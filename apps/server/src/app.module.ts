@@ -9,6 +9,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { SubmissionModule } from './submission/submission.module';
 import { StackModule } from './stack/stack.module';
 import { ManufacturerSearchModule } from './manufacturer/manufacturer-search.module';
+import { ManufacturerAdminModule } from './manufacturer/manufacturer-admin.module';
 import { ProductSearchModule } from './product/product-search.module';
 import { ShopSearchModule } from './shop/shop-search.module';
 
@@ -20,6 +21,7 @@ import { ShopSearchModule } from './shop/shop-search.module';
     SubmissionModule,
     StackModule,
     ManufacturerSearchModule,
+    ManufacturerAdminModule,
     ProductSearchModule,
     ShopSearchModule,
   ],

@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from "vue";
-import type { CommonStatusEnum, Manufacturer } from "@model-stacker/data";
+import { computed, onMounted, ref } from "vue";
+import type { CommonStatusEnum } from "@model-stacker/data";
 import { ManufacturerDetail } from "@model-stacker/components";
 import { getManufacturer, listManufacturerCountries, listManufacturers } from "../../../api/manufacturer";
 import { commonStatusOptions } from "../options";
+import { useCatalogDetail, useCatalogPage } from "../use-catalog";
 import ManufacturerItem from "./manufacturer-item.vue";
 
 const viewMode = ref<"list" | "grid">("list");
@@ -14,20 +15,14 @@ const filterStatuses = ref<CommonStatusEnum[]>([]);
 const filterCountries = ref<string[]>([]);
 const countries = ref<string[]>([]);
 const countriesError = ref(false);
-const page = ref(1);
 const pageSize = 10;
-const total = ref(0);
-const items = ref<Manufacturer[]>([]);
-const loading = ref(false);
-const listError = ref(false);
-const listRetry = ref(0);
-
-const detailOpen = ref(false);
-const selectedId = ref<Manufacturer["id"]>();
-const detail = ref<Manufacturer>();
-const detailLoading = ref(false);
-const detailError = ref(false);
-const detailRetry = ref(0);
+const filters = computed(() => ({
+  keyword: submittedKeyword.value,
+  countries: filterCountries.value,
+  statuses: filterStatuses.value,
+}));
+const { page, total, items, loading, listError, listRetry } = useCatalogPage(filters, pageSize, listManufacturers);
+const { detailOpen, selectedId, detail, detailLoading, detailError, detailRetry, openDetail } = useCatalogDetail(getManufacturer);
 
 const hasActiveFilters = computed(
   () => !!submittedKeyword.value || filterStatuses.value.length > 0 || filterCountries.value.length > 0,
@@ -44,56 +39,6 @@ async function loadCountries() {
 
 onMounted(loadCountries);
 
-watch([filterStatuses, filterCountries], () => {
-  page.value = 1;
-});
-
-watch([submittedKeyword, filterStatuses, filterCountries, page, listRetry], async (_, __, onCleanup) => {
-  let stale = false;
-  onCleanup(() => { stale = true; });
-  loading.value = true;
-  listError.value = false;
-  items.value = [];
-  try {
-    const result = await listManufacturers({
-      page: page.value,
-      pageSize,
-      keyword: submittedKeyword.value,
-      countries: filterCountries.value,
-      statuses: filterStatuses.value,
-    });
-    if (stale) return;
-    total.value = result.total;
-    const lastPage = Math.max(1, Math.ceil(result.total / pageSize));
-    if (page.value > lastPage) {
-      page.value = lastPage;
-      return;
-    }
-    items.value = result.items;
-  } catch {
-    if (!stale) listError.value = true;
-  } finally {
-    if (!stale) loading.value = false;
-  }
-}, { immediate: true });
-
-watch([selectedId, detailRetry], async ([id], _, onCleanup) => {
-  let stale = false;
-  onCleanup(() => { stale = true; });
-  detail.value = undefined;
-  detailError.value = false;
-  detailLoading.value = id !== undefined;
-  if (id === undefined) return;
-  try {
-    const result = await getManufacturer(id);
-    if (!stale) detail.value = result;
-  } catch {
-    if (!stale) detailError.value = true;
-  } finally {
-    if (!stale) detailLoading.value = false;
-  }
-});
-
 function handleSearch() {
   page.value = 1;
   submittedKeyword.value = keyword.value.trim();
@@ -108,11 +53,6 @@ function clearAllFilters() {
   keyword.value = "";
   handleSearch();
   resetMoreFilters();
-}
-
-function handleItemClick(item: Manufacturer) {
-  selectedId.value = item.id;
-  detailOpen.value = true;
 }
 </script>
 
@@ -202,7 +142,7 @@ function handleItemClick(item: Manufacturer) {
         v-for="item in items"
         :key="item.id"
         :item="item"
-        @select="handleItemClick"
+        @select="openDetail(item.id)"
       />
     </div>
 

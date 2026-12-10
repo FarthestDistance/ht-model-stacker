@@ -3,7 +3,7 @@ import type { ReviewStatusEnum } from '../enums/common';
 import type { MaterialEnum, ModelScaleEnum, ModelTypeEnum, ProductKindEnum, ProductStatusEnum, ToolTypeEnum } from '../enums/product';
 import type { DataSource, DateString, DateTimeString, Id, Image, PageQuery, ReviewFields, TimestampFields } from './common';
 
-/** 产品（模型 / 工具辅料）；查询接口字段为预留，资料库 API 尚未完整开发 */
+/** 资料库中的正式产品 */
 export interface Product extends TimestampFields, ReviewFields {
   id: Id;
   /** 厂家 ID */
@@ -72,6 +72,28 @@ export interface ProductQuery extends PageQuery {
   reviewStatus?: ReviewStatusEnum;
   tags?: string[];
   year?: number;
+}
+
+/** 用户端资料库筛选，多个选项通过重复查询参数传递 */
+export interface ProductCatalogQuery extends PageQuery {
+  keyword?: string;
+  kinds?: ProductKindEnum[];
+  statuses?: ProductStatusEnum[];
+  manufacturerIds?: Id[];
+  modelTypes?: ModelTypeEnum[];
+  toolTypes?: ToolTypeEnum[];
+}
+
+export interface ProductCatalogItem extends Pick<Product,
+  'id' | 'name' | 'officialName' | 'modelNo' | 'kind' | 'status' | 'modelTypes' | 'toolType' | 'scale'
+> {
+  manufacturerName?: string;
+}
+
+export interface ProductCatalogDetail extends Product {
+  manufacturerName?: string;
+  themeName?: string;
+  competitors: Pick<Product, 'id' | 'name'>[];
 }
 
 /** 产品关联（对应 Prisma `ProductRelation`，类型先于实现，API 尚未开发） */

@@ -1,36 +1,19 @@
 const assert = require('node:assert/strict');
-const { execFileSync } = require('node:child_process');
-const { mkdtemp, rm } = require('node:fs/promises');
-const { tmpdir } = require('node:os');
-const { dirname, join } = require('node:path');
 const { after, before, test } = require('node:test');
-const { Test } = require('@nestjs/testing');
-const { PrismaClient } = require('@prisma/client');
-const { TransformInterceptor } = require('../dist/common/transform.interceptor');
 const { ManufacturerSearchModule } = require('../dist/manufacturer/manufacturer-search.module');
-const { PrismaModule } = require('../dist/prisma/prisma.module');
-const { PrismaService } = require('../dist/prisma/prisma.service');
+const { startCatalogApp } = require('./catalog-test-app.cjs');
 
-let app;
-let prisma;
-let directory;
+let catalog;
+let get;
 let baseUrl;
 let approvedId;
 let pendingId;
 let rejectedId;
 
 before(async () => {
-  directory = await mkdtemp(join(tmpdir(), 'model-stacker-test-'));
-  const datasourceUrl = `file:${join(directory, 'manufacturer.db').replaceAll('\\', '/')}`;
-  const prismaPackagePath = require.resolve('prisma/package.json');
-  const prismaCli = join(dirname(prismaPackagePath), require(prismaPackagePath).bin.prisma);
-  execFileSync(process.execPath, [prismaCli, 'db', 'push', '--skip-generate'], {
-    cwd: join(__dirname, '..'),
-    env: { ...process.env, DATABASE_URL: datasourceUrl },
-    stdio: 'pipe',
-  });
-
-  prisma = new PrismaClient({ datasourceUrl });
+  catalog = await startCatalogApp(ManufacturerSearchModule, 'manufacturers');
+  const { prisma } = catalog;
+  ({ get, baseUrl } = catalog);
   const approved = await prisma.manufacturer.create({
     data: {
       name: 'Alpha', fullName: 'Alpha Models', country: 'Japan', description: 'Precision kits',
@@ -54,30 +37,9 @@ before(async () => {
       { name: 'Omega', status: 'ACTIVE', reviewStatus: 'APPROVED', website: 'ftp://example.com/' },
     ],
   });
-
-  const module = await Test.createTestingModule({ imports: [PrismaModule, ManufacturerSearchModule] })
-    .overrideProvider(PrismaService).useValue(prisma)
-    .compile();
-  app = module.createNestApplication();
-  app.setGlobalPrefix('api');
-  app.useGlobalInterceptors(new TransformInterceptor());
-  await app.listen(0, '127.0.0.1');
-  baseUrl = `${await app.getUrl()}/api/manufacturers`;
 });
 
-after(async () => {
-  await app?.close();
-  await prisma?.$disconnect();
-  if (directory) await rm(directory, { recursive: true, force: true });
-});
-
-async function get(suffix = '') {
-  const response = await fetch(`${baseUrl}${suffix}`);
-  assert.equal(response.status, 200);
-  const body = await response.json();
-  assert.equal(body.code, 0);
-  return body.data;
-}
+after(() => catalog?.close());
 
 test('paginates only approved manufacturers in name order', async () => {
   const first = await get('?page=1&pageSize=2&reviewStatus=PENDING');

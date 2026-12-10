@@ -1,5 +1,5 @@
 ﻿<script setup lang="ts">
-import { ModelTypeEnum, ProductKindEnum, ProductStatusEnum, ToolTypeEnum } from "@model-stacker/data";
+import { ProductKindEnum, type ProductCatalogItem } from "@model-stacker/data";
 import {
   kindLabels,
   kindTagTypes,
@@ -9,24 +9,11 @@ import {
   toolTypeLabels,
 } from "../options";
 
-interface ProductItem {
-  id: string;
-  productName: string;
-  officialName?: string;
-  modelNo?: string;
-  manufacturerName: string;
-  kind: ProductKindEnum;
-  modelTypes?: ModelTypeEnum[];
-  toolType?: ToolTypeEnum;
-  scale?: string;
-  status: ProductStatusEnum;
-}
+defineProps<{ item: ProductCatalogItem; viewMode: "list" | "grid" }>();
 
-defineProps<{ item: ProductItem; viewMode: "list" | "grid" }>();
+defineEmits<{ select: [item: ProductCatalogItem] }>();
 
-defineEmits<{ click: [item: ProductItem] }>();
-
-function subTags(item: ProductItem): string[] {
+function subTags(item: ProductCatalogItem): string[] {
   if (item.kind === ProductKindEnum.MODEL) {
     return (item.modelTypes ?? []).map((t) => modelTypeLabels[t] ?? t);
   }
@@ -40,13 +27,13 @@ function subTags(item: ProductItem): string[] {
 <template>
   <!-- 通栏布局 -->
   <template v-if="viewMode === 'list'">
-    <article class="db-card row" @click="$emit('click', item)">
+    <article class="db-card row" @click="$emit('select', item)">
       <div class="cover-area">
         <slot name="cover"></slot>
       </div>
       <div class="row-info">
         <div class="card-head">
-          <h4 class="name">{{ item.productName }}</h4>
+          <h4 class="name"><el-button link @click.stop="$emit('select', item)">{{ item.name }}</el-button></h4>
           <el-tag size="small" :type="kindTagTypes[item.kind]">
             {{ kindLabels[item.kind] }}
           </el-tag>
@@ -78,9 +65,9 @@ function subTags(item: ProductItem): string[] {
 
   <!-- 网格布局 -->
   <template v-else>
-    <article class="db-card col" @click="$emit('click', item)">
+    <article class="db-card col" @click="$emit('select', item)">
       <div class="card-head">
-        <h4 class="name">{{ item.productName }}</h4>
+        <h4 class="name"><el-button link @click.stop="$emit('select', item)">{{ item.name }}</el-button></h4>
       </div>
       <div class="tags">
         <el-tag size="small" :type="kindTagTypes[item.kind]">
@@ -112,7 +99,7 @@ function subTags(item: ProductItem): string[] {
   </template>
 </template>
 
-<style scoped>
+<style lang="scss" scoped>
 .db-card {
   padding: 12px 14px;
   background: var(--app-surface-color, #fff);

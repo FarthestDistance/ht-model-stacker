@@ -10,7 +10,7 @@ const activeTab = ref<"manufacturer" | "product">("manufacturer");
   <section class="database-page">
     <el-radio-group v-model="activeTab" size='large' class="tab-bar">
       <el-radio-button value="manufacturer">品牌/厂商</el-radio-button>
-      <el-radio-button value="product">模型/辅料</el-radio-button>
+      <el-radio-button value="product">产品</el-radio-button>
     </el-radio-group>
 
     <KeepAlive>

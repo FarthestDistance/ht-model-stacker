@@ -31,7 +31,7 @@ const allCountries = ['日本', '中国', '美国', '德国', '英国', '韩国'
   </el-form-item>
 
   <el-form-item label="国家/地区" prop="country">
-    <el-select v-model="form.country" clearable placeholder="请选择">
+    <el-select v-model="form.country" clearable :value-on-clear="''" filterable allow-create default-first-option placeholder="选择或填写国家/地区">
       <el-option v-for="c in allCountries" :key="c" :label="c" :value="c" />
     </el-select>
   </el-form-item>

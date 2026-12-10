@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import type { Product } from '@model-stacker/data';
+import { computed } from 'vue';
+import { ProductKindEnum, type Product } from '@model-stacker/data';
 import StatusTag from '../common/StatusTag.vue';
 import DataSourceBadge from '../common/DataSourceBadge.vue';
 import {
@@ -13,7 +14,15 @@ import {
   toolTypeLabels,
 } from '../options';
 
-defineProps<{ item: Product; manufacturerName?: string }>();
+const props = defineProps<{ item: Product; manufacturerName?: string; themeName?: string }>();
+
+function webImages(images: Product['photos']) {
+  return images.filter(({ url }) => /^https?:\/\//i.test(url));
+}
+
+const manuals = computed(() => webImages(props.item.manuals));
+const photos = computed(() => webImages(props.item.photos));
+const photoUrls = computed(() => photos.value.map(({ url }) => url));
 </script>
 
 <template>
@@ -29,9 +38,11 @@ defineProps<{ item: Product; manufacturerName?: string }>();
       <el-descriptions-item label="官方名称">{{ item.officialName || '-' }}</el-descriptions-item>
       <el-descriptions-item label="货号/型号">{{ item.modelNo || '-' }}</el-descriptions-item>
       <el-descriptions-item label="厂家">{{ manufacturerName || '-' }}</el-descriptions-item>
+      <el-descriptions-item label="产品分类">{{ themeName || '-' }}</el-descriptions-item>
+      <el-descriptions-item label="发售日期">{{ item.releaseDate ?? item.year ?? '-' }}</el-descriptions-item>
       <el-descriptions-item label="比例">{{ item.scale ? modelScaleLabels[item.scale as keyof typeof modelScaleLabels] ?? item.scale : '-' }}</el-descriptions-item>
       <el-descriptions-item label="种类">{{ kindLabels[item.kind] }}</el-descriptions-item>
-      <el-descriptions-item v-if="item.kind === 'MODEL'" label="模型子类">
+      <el-descriptions-item v-if="item.kind === ProductKindEnum.MODEL" label="模型子类">
         <template v-if="item.modelTypes?.length">
           <el-tag v-for="t in item.modelTypes" :key="t" size="small" class="tag">
             {{ modelTypeLabels[t as keyof typeof modelTypeLabels] ?? t }}
@@ -39,7 +50,7 @@ defineProps<{ item: Product; manufacturerName?: string }>();
         </template>
         <span v-else>-</span>
       </el-descriptions-item>
-      <el-descriptions-item v-if="item.kind === 'TOOL_SUPPLY'" label="工具子类">
+      <el-descriptions-item v-if="item.kind === ProductKindEnum.TOOL_SUPPLY" label="工具子类">
         {{ item.toolType ? toolTypeLabels[item.toolType as keyof typeof toolTypeLabels] ?? item.toolType : '-' }}
       </el-descriptions-item>
       <el-descriptions-item label="材质">
@@ -54,7 +65,31 @@ defineProps<{ item: Product; manufacturerName?: string }>();
       </el-descriptions-item>
       <el-descriptions-item label="创建时间">{{ item.createdAt }}</el-descriptions-item>
       <el-descriptions-item label="更新时间">{{ item.updatedAt }}</el-descriptions-item>
+      <el-descriptions-item v-if="item.dataUpdatedAt" label="数据更新时间">{{ item.dataUpdatedAt }}</el-descriptions-item>
     </el-descriptions>
+
+    <div v-if="manuals.length" class="resources">
+      <span class="section-label">说明书</span>
+      <a v-for="(manual, index) in manuals" :key="index" :href="manual.url" target="_blank" rel="noopener noreferrer">
+        {{ manual.alt || `说明书 ${index + 1}` }}
+      </a>
+    </div>
+
+    <div v-if="photos.length" class="resources">
+      <span class="section-label">照片</span>
+      <el-image
+        v-for="(photo, index) in photos"
+        :key="index"
+        class="photo"
+        :src="photo.thumbnailUrl || photo.url"
+        :alt="photo.alt || item.name"
+        :preview-src-list="photoUrls"
+        :initial-index="index"
+        fit="cover"
+        preview-teleported
+        lazy
+      />
+    </div>
 
     <div v-if="item.tags?.length" class="tags-section">
       <span class="section-label">标签</span>
@@ -65,7 +100,7 @@ defineProps<{ item: Product; manufacturerName?: string }>();
   </div>
 </template>
 
-<style scoped>
+<style lang="scss" scoped>
 .product-detail {
   display: flex;
   flex-direction: column;
@@ -85,11 +120,18 @@ defineProps<{ item: Product; manufacturerName?: string }>();
   flex: 1;
 }
 
-.tags-section {
+.tags-section,
+.resources {
   display: flex;
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
+}
+
+.photo {
+  width: 88px;
+  height: 88px;
+  border-radius: 6px;
 }
 
 .section-label {
